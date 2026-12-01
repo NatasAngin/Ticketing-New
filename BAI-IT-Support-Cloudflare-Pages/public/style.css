@@ -550,3 +550,70 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
 .sla-policy>span{display:inline-flex;align-items:center;gap:0;min-height:18px;white-space:nowrap;line-height:1.2}
 .sla-policy .dot{display:inline-block;flex:0 0 8px;width:8px;height:8px;min-width:8px;padding:0;margin:0 8px 0 0;border-radius:50%;vertical-align:middle}
 .sla-policy strong{display:inline-block;margin-left:8px;line-height:1.2}
+
+
+/* THE SWITCH — cinematic login entrance */
+#login-screen.bai-switch-concealed{
+ opacity:0;visibility:hidden;pointer-events:none;transform:scale(.965);
+ transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),visibility .7s;
+}
+#login-screen.bai-portal-reveal{
+ animation:baiPortalReveal 1.05s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes baiPortalReveal{
+ 0%{opacity:0;transform:translateY(28px) scale(.88);filter:blur(12px)}
+ 65%{opacity:1;filter:blur(0)}
+ 100%{opacity:1;transform:translateY(0) scale(1);filter:none}
+}
+#bai-switch-gate{
+ position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;
+ color:#eaf6ff;background:
+ radial-gradient(ellipse at 50% 58%,rgba(18,48,83,.42),transparent 34%),
+ radial-gradient(ellipse at 50% 100%,rgba(13,31,59,.5),transparent 55%),
+ linear-gradient(145deg,#030611 0%,#080d1b 55%,#030610 100%);
+ opacity:1;transition:opacity 1s ease,filter 1s ease;
+ isolation:isolate;
+}
+#bai-switch-gate::before,#bai-switch-gate::after{
+ content:"";position:absolute;inset:-35%;pointer-events:none;z-index:-1;
+ background-image:radial-gradient(1px 1px at 12% 22%,#fff 98%,transparent),radial-gradient(1px 1px at 74% 17%,#a8dfff 98%,transparent),radial-gradient(2px 2px at 61% 76%,#fff 98%,transparent),radial-gradient(1px 1px at 33% 84%,#9edfff 98%,transparent),radial-gradient(1px 1px at 88% 59%,#fff 98%,transparent);
+ background-size:310px 260px;opacity:.42;animation:baiStarDrift 34s linear infinite;
+}
+#bai-switch-gate::after{transform:scale(1.4);opacity:.2;animation-duration:52s;animation-direction:reverse}
+@keyframes baiStarDrift{to{transform:translate3d(35px,-28px,0) rotate(4deg)}}
+.bai-switch-scene{position:relative;width:min(92vw,620px);padding:34px 20px;text-align:center;display:flex;align-items:center;flex-direction:column}
+.bai-switch-brand{display:flex;align-items:center;gap:12px;margin-bottom:36px;color:#dceeff;font-size:12px;font-weight:800;letter-spacing:2.4px;text-align:left}
+.bai-switch-brand small{display:block;margin-top:5px;color:#8298b5;font-size:8px;letter-spacing:2.1px}
+.bai-switch-mark{display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(111,215,255,.55);border-radius:13px;color:#06101c;background:linear-gradient(135deg,#8beaff,#687dff);box-shadow:0 0 28px rgba(77,186,255,.35);font-size:14px;letter-spacing:0}
+.bai-switch-device{
+ position:relative;width:118px;height:174px;padding:18px 14px;border:1px solid rgba(158,192,225,.24);border-radius:24px;
+ background:linear-gradient(145deg,rgba(43,58,81,.82),rgba(9,17,31,.96));
+ box-shadow:inset 0 1px rgba(255,255,255,.13),inset 0 -14px 30px rgba(0,0,0,.32),0 25px 70px rgba(0,0,0,.55);
+ display:flex;align-items:center;flex-direction:column;justify-content:space-between;
+}
+.bai-switch-device::before{content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.045);border-radius:18px;pointer-events:none}
+.bai-switch-device-label{font-size:8px;letter-spacing:3px;color:#8396ad}
+.bai-switch-control{position:relative;width:62px;height:94px;padding:5px;border:1px solid rgba(0,0,0,.7);border-radius:17px;background:linear-gradient(145deg,#070c15,#1b2637);box-shadow:inset 0 3px 9px #000,0 1px rgba(255,255,255,.12);cursor:pointer}
+.bai-switch-track{position:relative;display:block;width:100%;height:100%;border-radius:12px;background:linear-gradient(90deg,#090e17,#26364a 48%,#0b111d);box-shadow:inset 0 0 12px #000}
+.bai-switch-knob{position:absolute;left:5px;top:5px;width:38px;height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(145deg,#d9e4f0,#64758c 55%,#27354a);box-shadow:0 5px 9px rgba(0,0,0,.65),inset 0 1px rgba(255,255,255,.7);transition:transform .42s cubic-bezier(.2,.8,.2,1),background .4s,box-shadow .4s}
+.bai-switch-knob::after{content:"";position:absolute;inset:8px;border-radius:7px;background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(15,26,42,.2));box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+.bai-switch-control:focus-visible{outline:3px solid #77dcff;outline-offset:7px}
+.bai-switch-state{font-size:9px;letter-spacing:3px;color:#8396ad}
+.bai-switch-light{position:absolute;top:35%;left:50%;width:min(75vw,510px);height:290px;transform:translate(-50%,-5%);border-radius:50%;background:radial-gradient(ellipse,rgba(89,202,255,.0) 0%,rgba(89,202,255,.0) 42%,transparent 72%);filter:blur(16px);opacity:0;transition:opacity .8s,background 1s;pointer-events:none;z-index:-1}
+.bai-switch-scene h1{margin:34px 0 9px;color:#eff8ff;font-size:clamp(19px,4vw,27px);font-weight:750;letter-spacing:clamp(3px,1vw,7px);text-shadow:0 0 24px rgba(107,194,255,.18)}
+.bai-switch-scene p{color:#91a7c2;font-size:12px;letter-spacing:.7px}
+.bai-switch-hint{margin-top:26px;color:#6587a8;font-size:9px;letter-spacing:3px;animation:baiHintPulse 2.4s ease-in-out infinite}
+@keyframes baiHintPulse{50%{opacity:.42;text-shadow:0 0 15px #69caff}}
+#bai-switch-gate.is-on .bai-switch-knob{transform:translateY(40px);background:linear-gradient(145deg,#e8ffff,#7ce7ff 55%,#2e83c4);box-shadow:0 0 22px rgba(92,218,255,.65),0 5px 9px rgba(0,0,0,.5),inset 0 1px #fff}
+#bai-switch-gate.is-on .bai-switch-state{color:#83eaff;text-shadow:0 0 14px #49caff}
+#bai-switch-gate.is-on .bai-switch-light{opacity:1;background:radial-gradient(ellipse,rgba(99,207,255,.36) 0%,rgba(75,145,255,.18) 38%,transparent 72%);animation:baiLightBloom .9s ease-out both}
+#bai-switch-gate.is-on .bai-switch-device{border-color:rgba(105,216,255,.55);box-shadow:inset 0 1px rgba(255,255,255,.2),0 0 38px rgba(71,184,255,.24),0 25px 70px rgba(0,0,0,.55)}
+@keyframes baiLightBloom{0%{transform:translate(-50%,-5%) scale(.25);opacity:0}60%{opacity:1}100%{transform:translate(-50%,-5%) scale(1.15);opacity:.9}}
+#bai-switch-gate.is-leaving{opacity:0;filter:brightness(2.1);pointer-events:none}
+#bai-switch-gate.is-leaving .bai-switch-scene{transform:scale(1.08);transition:transform .9s ease}
+@media(max-width:520px){.bai-switch-scene{padding:20px 12px}.bai-switch-brand{margin-bottom:27px}.bai-switch-device{width:108px;height:160px}.bai-switch-scene h1{margin-top:28px}.bai-switch-hint{font-size:8px;letter-spacing:2px}}
+@media(prefers-reduced-motion:reduce){
+ #bai-switch-gate::before,#bai-switch-gate::after,.bai-switch-hint{animation:none!important}
+ #bai-switch-gate,.bai-switch-knob,#login-screen.bai-switch-concealed{transition-duration:.01ms!important}
+ #login-screen.bai-portal-reveal{animation:none!important;opacity:1;transform:none;filter:none}
+}

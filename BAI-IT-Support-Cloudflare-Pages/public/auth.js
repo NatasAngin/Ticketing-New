@@ -15,6 +15,31 @@ async function setLoggedIn(user){
  view=isAdmin()?"dashboard":"tickets";ticketGroup="active";
  const nav=document.querySelector('[data-view="'+view+'"]');if(nav)nav.click();render();renderAccounts();
 }
+function showSwitchGate(){
+ const screen=document.getElementById("login-screen");
+ if(!screen)return;
+ screen.classList.add("bai-switch-concealed");
+ document.getElementById("bai-switch-gate")?.remove();
+ const gate=document.createElement("section");
+ gate.id="bai-switch-gate";
+ gate.setAttribute("aria-label","Gerbang akses BAI IT Support");
+ gate.innerHTML='<div class="bai-switch-scene"><div class="bai-switch-brand"><span class="bai-switch-mark">BAI</span><span>IT SUPPORT <small>ACCESS CONTROL</small></span></div><div class="bai-switch-light"></div><div class="bai-switch-device"><span class="bai-switch-device-label">POWER</span><button class="bai-switch-control" id="bai-light-switch" type="button" role="switch" aria-checked="false" aria-label="Nyalakan lampu untuk membuka portal login"><span class="bai-switch-track"><span class="bai-switch-knob"></span></span></button><span class="bai-switch-state">OFF</span></div><h1>THE ACCESS PORTAL</h1><p>Sentuh saklar untuk menyalakan akses</p><span class="bai-switch-hint">CLICK THE SWITCH TO ENTER</span></div>';
+ document.body.appendChild(gate);
+ const control=gate.querySelector("#bai-light-switch");
+ control.addEventListener("click",()=>{
+  if(gate.classList.contains("is-on"))return;
+  control.disabled=true;
+  control.setAttribute("aria-checked","true");
+  gate.querySelector(".bai-switch-state").textContent="ON";
+  gate.classList.add("is-on");
+  window.setTimeout(()=>{
+   screen.classList.remove("bai-switch-concealed");
+   screen.classList.add("bai-portal-reveal");
+   gate.classList.add("is-leaving");
+   window.setTimeout(()=>{gate.remove();screen.classList.remove("bai-portal-reveal")},1150);
+  },520);
+ });
+}
 async function bootAuth(){
  const form=document.getElementById("login-form"),button=document.getElementById("login-button");
  button.disabled=true;authError("login-error","");
@@ -30,6 +55,7 @@ async function bootAuth(){
   form.elements.password.autocomplete=setup?"new-password":"current-password";
   button.textContent=setup?"Buat Super Admin & masuk":"Masuk";
   document.getElementById("login-screen").classList.remove("hidden");
+  showSwitchGate();
   document.documentElement.classList.add("auth-locked");
  }catch(error){authError("login-error","Layanan database belum siap. "+error.message);button.disabled=true;return}
  button.disabled=false;
