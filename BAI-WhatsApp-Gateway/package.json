@@ -1,0 +1,19 @@
+{
+  "name": "bai-whatsapp-gateway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/copy-wasm.mjs && wrangler dev --config wrangler.jsonc",
+    "build": "node scripts/copy-wasm.mjs && wrangler deploy --dry-run --config wrangler.jsonc",
+    "deploy": "node scripts/copy-wasm.mjs && wrangler deploy --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "@oxidezap/baileyrs": "^0.3.8",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260922.1",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.136.3"
+  }
+}
