@@ -664,3 +664,58 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
     width:156px;
   }
 }
+
+
+/* Definitive layout fix: show the complete BAI mark above the portal label.
+   Stack the logo and label so no flex-row height/width constraint can crop it. */
+#bai-switch-gate .bai-switch-scene .bai-switch-brand{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:10px !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow:visible !important;
+  padding:0 !important;
+  margin:0 0 34px !important;
+  line-height:normal !important;
+}
+#bai-switch-gate .bai-switch-scene .bai-switch-brand .bai-switch-mark{
+  display:block !important;
+  width:202px !important;
+  height:123px !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  max-width:min(72vw,202px) !important;
+  max-height:none !important;
+  object-fit:contain !important;
+  object-position:center !important;
+  flex:none !important;
+  overflow:visible !important;
+}
+#bai-switch-gate .bai-switch-scene .bai-switch-brand>span{
+  display:block !important;
+  flex:none !important;
+  text-align:center !important;
+  white-space:normal !important;
+  line-height:1.5 !important;
+}
+#bai-switch-gate .bai-switch-scene .bai-switch-brand>span small{
+  display:block !important;
+  margin-top:4px !important;
+  line-height:1.5 !important;
+}
+@media(max-width:520px){
+  #bai-switch-gate .bai-switch-scene .bai-switch-brand{
+    gap:8px !important;
+    margin-bottom:27px !important;
+  }
+  #bai-switch-gate .bai-switch-scene .bai-switch-brand .bai-switch-mark{
+    width:180px !important;
+    height:110px !important;
+    max-width:72vw !important;
+  }
+}
