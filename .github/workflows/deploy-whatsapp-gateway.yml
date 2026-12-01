@@ -1,0 +1,62 @@
+name: Build and deploy BAI WhatsApp Gateway
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "BAI-WhatsApp-Gateway/**"
+      - ".github/workflows/deploy-whatsapp-gateway.yml"
+  pull_request:
+    paths:
+      - "BAI-WhatsApp-Gateway/**"
+      - ".github/workflows/deploy-whatsapp-gateway.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Build isolated WhatsApp gateway
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: BAI-WhatsApp-Gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BAI-WhatsApp-Gateway/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: Build Worker bundle
+        run: npm run build
+
+  deploy:
+    name: Deploy WhatsApp gateway
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: BAI-WhatsApp-Gateway
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BAI-WhatsApp-Gateway/package.json
+      - name: Check Cloudflare credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN belum tersedia."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID belum tersedia."; exit 1; }
+      - name: Install dependencies
+        run: npm install
+      - name: Deploy isolated Worker
+        run: npm run deploy
