@@ -619,5 +619,6 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
 }
 
 
-/* BAI mark on the light-switch access portal */
-#bai-switch-gate .bai-switch-mark{display:block;width:82px;height:72px;object-fit:contain;border:0;border-radius:0;background:transparent;box-shadow:none;flex:0 0 auto}
+/* Official BAI logo on the light-switch access portal */
+#bai-switch-gate .bai-switch-mark{display:block;width:150px;height:auto;max-height:92px;object-fit:contain;border:0;border-radius:0;background:transparent;box-shadow:none;flex:0 0 auto;filter:drop-shadow(0 5px 18px rgba(0,0,0,.22))}
+@media(max-width:520px){#bai-switch-gate .bai-switch-mark{width:132px;max-height:82px}}
