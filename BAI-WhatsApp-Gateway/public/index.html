@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAI WhatsApp Gateway</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Segoe UI,sans-serif;background:#080d1c;color:#eef3ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#173c69 0,transparent 35%),radial-gradient(circle at 85% 85%,#39205e 0,transparent 35%),#080d1c;display:grid;place-items:center;padding:24px}
+main{width:min(720px,100%);border:1px solid #344766;background:#101a2ddd;border-radius:24px;padding:28px;box-shadow:0 25px 80px #0008}
+h1{margin:0 0 8px;font-size:clamp(24px,5vw,36px)}p{color:#aab9d1;line-height:1.6}.row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+input,button{border-radius:12px;border:1px solid #3a5074;padding:13px 15px;background:#0a1324;color:#fff;font:inherit}input{flex:1;min-width:220px}button{cursor:pointer;background:linear-gradient(120deg,#1768bd,#7545bb);border:0;font-weight:700}
+#state{padding:12px 15px;background:#0a1324;border:1px solid #2c4265;border-radius:12px;display:inline-block}
+#qr{display:none;margin:20px auto;padding:14px;background:#fff;border-radius:16px;width:300px;max-width:100%}#qr img{display:block;width:100%}
+small{color:#8fa2c2}.warn{color:#ffcf80}
+</style></head>
+<body><main>
+<h1>BAI WhatsApp Gateway</h1>
+<p>Penghubung notifikasi tiket menggunakan WhatsApp personal. Gateway ini tidak menampilkan atau menyimpan isi chat masuk.</p>
+<div class="row"><input id="token" type="password" placeholder="ADMIN_TOKEN" autocomplete="off"><button id="save">Simpan token</button></div>
+<div class="row"><button id="start">Hubungkan WhatsApp</button><button id="refresh">Perbarui status</button></div>
+<div id="state">Status: belum diperiksa</div>
+<div id="qr"><img id="qrimg" alt="QR untuk menautkan WhatsApp"></div>
+<p id="hint" class="warn"></p>
+<p><small>QR hanya untuk ditautkan dari WhatsApp di HP milikmu. Jangan bagikan QR atau token ini kepada siapa pun.</small></p>
+</main>
+<script>
+const token=document.querySelector('#token'),state=document.querySelector('#state'),qr=document.querySelector('#qr'),qrimg=document.querySelector('#qrimg'),hint=document.querySelector('#hint');
+token.value=sessionStorage.getItem('bai-wa-token')||'';
+document.querySelector('#save').onclick=()=>{sessionStorage.setItem('bai-wa-token',token.value.trim());hint.textContent='Token tersimpan sementara di tab ini.';status()};
+async function api(path,method='GET'){const t=token.value.trim();if(!t)throw Error('Masukkan ADMIN_TOKEN terlebih dahulu.');const r=await fetch('/api/'+path,{method,headers:{authorization:'Bearer '+t,'content-type':'application/json'}});const d=await r.json();if(!r.ok)throw Error(d.error||'Permintaan gagal.');return d}
+async function status(){try{const d=await api('status');state.textContent='Status: '+d.state;qr.style.display=d.qrImage?'block':'none';if(d.qrImage)qrimg.src=d.qrImage;hint.textContent=d.error|| (d.state==='waiting_for_qr'?'Pindai QR melalui WhatsApp > Perangkat tertaut > Tautkan perangkat.':'');}catch(e){state.textContent='Status: belum tersedia';hint.textContent=e.message}}
+document.querySelector('#start').onclick=async()=>{try{const d=await api('start','POST');state.textContent='Status: '+d.state;await status()}catch(e){hint.textContent=e.message}};
+document.querySelector('#refresh').onclick=status;
+setInterval(()=>{if(token.value.trim())status()},5000);
+</script></body></html>
