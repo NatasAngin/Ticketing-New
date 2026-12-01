@@ -617,3 +617,7 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
  #bai-switch-gate,.bai-switch-knob,#login-screen.bai-switch-concealed{transition-duration:.01ms!important}
  #login-screen.bai-portal-reveal{animation:none!important;opacity:1;transform:none;filter:none}
 }
+
+
+/* BAI mark on the light-switch access portal */
+#bai-switch-gate .bai-switch-mark{display:block;width:82px;height:72px;object-fit:contain;border:0;border-radius:0;background:transparent;box-shadow:none;flex:0 0 auto}
