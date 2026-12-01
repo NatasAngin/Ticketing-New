@@ -622,3 +622,45 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
 /* Official BAI logo on the light-switch access portal */
 #bai-switch-gate .bai-switch-mark{display:block;width:150px;height:auto;max-height:92px;object-fit:contain;border:0;border-radius:0;background:transparent;box-shadow:none;flex:0 0 auto;filter:drop-shadow(0 5px 18px rgba(0,0,0,.22))}
 @media(max-width:520px){#bai-switch-gate .bai-switch-mark{width:132px;max-height:82px}}
+
+
+/* Fix: keep the full official BAI logo visible in the light-switch header */
+#bai-switch-gate .bai-switch-brand{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:auto;
+  min-height:112px;
+  height:auto;
+  max-height:none;
+  overflow:visible;
+  padding:8px 0;
+  line-height:normal;
+}
+#bai-switch-gate .bai-switch-brand .bai-switch-mark{
+  display:block;
+  width:184px;
+  height:auto !important;
+  min-height:0;
+  max-height:none !important;
+  object-fit:contain;
+  object-position:center;
+  flex:0 0 auto;
+  overflow:visible;
+}
+#bai-switch-gate .bai-switch-brand>span{
+  display:block;
+  flex:0 0 auto;
+  line-height:1.5;
+  white-space:nowrap;
+}
+@media(max-width:520px){
+  #bai-switch-gate .bai-switch-brand{
+    min-height:100px;
+    gap:10px;
+    margin-bottom:27px;
+  }
+  #bai-switch-gate .bai-switch-brand .bai-switch-mark{
+    width:156px;
+  }
+}
