@@ -917,3 +917,7 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
 @media(max-width:700px){.cc-real-world{height:390px;min-height:340px}.cc-3d-overlay span{font-size:7px;letter-spacing:.6px}.cc-3d-overlay button{font-size:9px;padding:7px 9px}}
 
 .cc-3d-loading{position:absolute;inset:0;z-index:5;display:grid;place-items:center;text-align:center;padding:30px;color:#bfefff;font-size:13px;letter-spacing:.4px;background:radial-gradient(ellipse at center,#183958 0%,#101a2b 70%);pointer-events:none}
+
+.cc-ai-back{display:inline-flex;align-items:center;gap:8px;margin:14px 16px 0;padding:9px 13px;border:1px solid #41617f;border-radius:9px;background:linear-gradient(135deg,#193653,#10243a);color:#d8efff;font-size:11px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.cc-ai-back:hover{background:linear-gradient(135deg,#24577a,#173650);border-color:#69dce2;transform:translateX(-2px)}
+.cc-ai-back:focus-visible{outline:2px solid #65e9c1;outline-offset:3px}
