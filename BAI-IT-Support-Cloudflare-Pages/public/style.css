@@ -930,15 +930,13 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
 /* Give AI Problem Solver more room on desktop */
 @media(min-width:1001px){
   #problems-panel .problem-workspace{
-    grid-template-columns:minmax(0,.88fr) minmax(440px,1.32fr);
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
     gap:18px;
   }
-  #problems-panel .problem-ai-card{min-width:0}
+  #problems-panel .problem-list-card,
+  #problems-panel .problem-ai-card{min-width:0;width:100%}
   #problems-panel .problem-ai-result{padding:24px 26px;font-size:12px}
   #problems-panel .problem-ai-result h3{font-size:18px}
   #problems-panel .problem-ai-result p,
   #problems-panel .problem-ai-result li{font-size:12px}
-}
-@media(min-width:1001px) and (max-width:1250px){
-  #problems-panel .problem-workspace{grid-template-columns:minmax(0,.78fr) minmax(400px,1.22fr)}
 }
