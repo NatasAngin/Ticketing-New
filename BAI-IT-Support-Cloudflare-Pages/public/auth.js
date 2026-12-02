@@ -150,7 +150,7 @@ if(recoveryToggle&&recoveryPanel&&recoveryForm){
   e.preventDefault();const b=document.getElementById("recovery-submit");b.disabled=true;authError("recovery-error","");
   try{
    const token=recoveryForm.elements.token.value.trim(),password=recoveryForm.elements.password.value,confirmPassword=recoveryForm.elements.confirmPassword.value;
-   if(token.length<32)throw Error("Token pemulihan tidak valid.");
+   if(token.length<16)throw Error("Token pemulihan minimal 16 karakter.");
    if(password.length<12)throw Error("Password baru minimal 12 karakter.");
    if(password!==confirmPassword)throw Error("Konfirmasi password tidak sama.");
    await authApi("/api/recovery/super-admin",{method:"POST",headers:{"x-recovery-token":token},body:JSON.stringify({password})});
