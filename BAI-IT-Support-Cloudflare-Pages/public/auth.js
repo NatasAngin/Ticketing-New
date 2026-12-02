@@ -10,7 +10,12 @@ function sessionEnabled(){return !!activeUser}
 function roleLabel(role){return role==="superadmin"?"Super Admin":role==="administrator"?"Administrator":"User"}
 async function loadAccounts(user=activeUser){if(!user||!["administrator","superadmin"].includes(user.role)){accounts=[];return}const data=await authApi("/api/accounts");accounts=Array.isArray(data.accounts)?data.accounts:[]}
 async function setLoggedIn(user){
- activeUser=user;await loadAppData();document.documentElement.classList.remove("auth-locked");document.documentElement.classList.toggle("user-mode",!isAdmin());
+ activeUser=user;
+ // Remove the decorative login lamp completely after successful authentication.
+ document.getElementById("bai-switch-gate")?.remove();
+ const loginScreen=document.getElementById("login-screen");
+ loginScreen?.classList.remove("bai-switch-concealed","bai-portal-reveal");
+ await loadAppData();document.documentElement.classList.remove("auth-locked");document.documentElement.classList.toggle("user-mode",!isAdmin());
  document.getElementById("session-name").textContent=user.name;document.getElementById("session-role").textContent=roleLabel(user.role);
  view=isAdmin()?"dashboard":"tickets";ticketGroup="active";
  const nav=document.querySelector('[data-view="'+view+'"]');if(nav)nav.click();render();renderAccounts();
