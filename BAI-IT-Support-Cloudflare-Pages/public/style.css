@@ -871,3 +871,57 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
 .problem-note b{color:#496c69}
 @media(max-width:1000px){.problem-workspace{grid-template-columns:1fr}.problem-ai-card{position:static}}
 @media(max-width:760px){.problem-intro{align-items:flex-start;flex-direction:column}.problem-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.problem-metrics article{padding:13px}.problem-metrics strong{font-size:25px}.problem-item{align-items:flex-start;flex-direction:column}.problem-solve{width:100%}.problem-section-head{align-items:flex-start;flex-direction:column}}
+
+/* PROBLEM INTELLIGENCE — premium dark glass finish */
+#problems-panel{color:#e7f2ff}
+#problems-panel .problem-intro{position:relative;align-items:center;padding:25px 27px;margin:4px 0 19px;border:1px solid rgba(112,163,218,.2);border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 92% 0%,rgba(102,115,255,.2),transparent 38%),linear-gradient(120deg,rgba(19,39,68,.96),rgba(13,25,48,.92));box-shadow:0 14px 38px #0003,inset 0 1px #ffffff0b}
+#problems-panel .problem-intro:after{content:"";position:absolute;right:-55px;top:-105px;width:250px;height:250px;border:1px solid #5bddf522;border-radius:50%;box-shadow:0 0 0 22px #5bddf508,0 0 0 48px #7e78ff08;pointer-events:none}
+#problems-panel .problem-kicker{color:#5de4ee;letter-spacing:2.2px}
+#problems-panel .problem-intro h2{color:#f0f7ff;font-size:clamp(25px,3vw,35px);letter-spacing:-.8px}
+#problems-panel .problem-intro p{color:#9bb0cc;font-size:12px;line-height:1.8}
+#problems-panel .problem-refresh{z-index:1;border:1px solid #5de4ee55;color:#c9faff;background:linear-gradient(130deg,#235d7788,#31396f88);font-size:11px}
+#problems-panel .problem-metrics{gap:13px;margin-bottom:17px}
+#problems-panel .problem-metrics article{position:relative;overflow:hidden;padding:18px 19px;border:1px solid #719bcd30;border-radius:14px;background:linear-gradient(145deg,#13223ce8,#0c172bf0);box-shadow:0 8px 25px #0003,inset 0 1px #ffffff0a;transition:transform .22s,border-color .22s,box-shadow .22s}
+#problems-panel .problem-metrics article:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#42e8f5,#648cff,#a779ff);opacity:.8}
+#problems-panel .problem-metrics article:hover{transform:translateY(-3px);border-color:#42e8f566;box-shadow:0 12px 30px #0004,0 0 24px #42e8f510}
+#problems-panel .problem-metrics small{color:#8da6c5;font-size:9px;letter-spacing:1.3px}
+#problems-panel .problem-metrics strong{color:#e8f8ff;font-size:30px;text-shadow:0 0 20px #42e8f522}
+#problems-panel .problem-metrics span{color:#8099b9}
+#problems-panel .problem-workspace{gap:16px}
+#problems-panel .problem-list-card,#problems-panel .problem-ai-card{border:1px solid #719bcd33;border-radius:15px;background:linear-gradient(150deg,#101d34f5,#0a1427f7);box-shadow:0 12px 32px #0003,inset 0 1px #ffffff09}
+#problems-panel .problem-section-head{padding:19px 20px;border-bottom:1px solid #7d9fc926;background:linear-gradient(90deg,#29467030,transparent)}
+#problems-panel .problem-section-head h3{color:#e7f3ff;font-size:14px}
+#problems-panel .problem-section-head p{color:#8da4c3;font-size:10px;line-height:1.6}
+#problems-panel .problem-section-head>span{color:#73dce7;font-size:9px;letter-spacing:.7px}
+#problems-panel .problem-item{padding:17px 20px;border-bottom:1px solid #7d9fc91f;transition:background .2s}
+#problems-panel .problem-item:hover{background:linear-gradient(90deg,#2c708922,#484d9112)}
+#problems-panel .problem-rank{color:#5de4ee}
+#problems-panel .problem-category{color:#a9c2e0;background:#486f9f2b;border:1px solid #709dc72b}
+#problems-panel .problem-item h4{color:#e5f1ff;font-size:12px;line-height:1.65}
+#problems-panel .problem-item p{color:#74d7c6;font-size:10px}
+#problems-panel .problem-item small{color:#8ba1bd;font-size:10px;line-height:1.7}
+#problems-panel .problem-solve{border:1px solid #56ecde77;border-radius:8px;color:#061724;background:linear-gradient(115deg,#54e8df,#77a9ff);box-shadow:0 4px 16px #42e8f522;font-size:10px}
+#problems-panel .problem-solve:hover{color:#061724;background:linear-gradient(115deg,#82f5e9,#9bb9ff);box-shadow:0 0 22px #42e8f538}
+#problems-panel .problem-ai-card{position:sticky;top:16px}
+#problems-panel .problem-ai-head{padding:18px 20px;border-bottom:1px solid #7d9fc929;background:linear-gradient(110deg,#1d465d77,#30316066)}
+#problems-panel .problem-ai-head>span{width:39px;height:39px;border:1px solid #75e9f54d;border-radius:12px;background:linear-gradient(135deg,#1a9b9c,#526de0 65%,#9469dc);box-shadow:0 0 22px #42e8f529;font-size:19px}
+#problems-panel .problem-ai-head b{color:#edf8ff;font-size:13px}
+#problems-panel .problem-ai-head small{color:#91a8c8;font-size:9px}
+#problems-panel .problem-ai-placeholder{min-height:225px;padding:23px;color:#9aafca;font-size:11px;line-height:1.9;background:radial-gradient(ellipse at 50% 0%,#42e8f50e,transparent 65%)}
+#problems-panel .problem-ai-result{padding:20px;color:#b5c8df;font-size:11px;line-height:1.8;scrollbar-color:#385a80 #101d34}
+#problems-panel .problem-ai-label{color:#5de4ee;font-size:9px;letter-spacing:1.4px}
+#problems-panel .problem-ai-result h3{color:#f0f8ff;font-size:16px}
+#problems-panel .problem-ai-meta{color:#8199b9;font-size:9px}
+#problems-panel .problem-ai-result h4{color:#65e0d2;font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+#problems-panel .problem-ai-result p{color:#b2c4da;font-size:11px;line-height:1.8}
+#problems-panel .problem-ai-result li{color:#b8cbe0;font-size:11px}
+#problems-panel .problem-ai-result li small{color:#8098b8}
+#problems-panel .problem-ai-disclaimer{border-left:3px solid #e7bd6c;border-radius:0 7px 7px 0;background:#74531f29;color:#d8c18f;padding:11px 12px;font-size:9px}
+#problems-panel .problem-ai-foot{border-top:1px solid #7d9fc924;background:#070f1e73;color:#8098b8;font-size:9px}
+#problems-panel .problem-empty{color:#8da5c2}
+#problems-panel .problem-empty b{color:#e1f2ff}
+#problems-panel .problem-empty p{color:#8da5c2;line-height:1.8}
+#problems-panel .problem-note{border:1px solid #719bcd2b;border-radius:10px;background:#101e34b8;color:#8fa7c4;font-size:10px}
+#problems-panel .problem-note b{color:#65d9cf}
+@media(max-width:760px){#problems-panel .problem-intro{padding:19px;gap:15px}#problems-panel .problem-intro h2{font-size:24px}#problems-panel .problem-metrics article{padding:14px}#problems-panel .problem-metrics strong{font-size:25px}#problems-panel .problem-section-head{padding:16px}#problems-panel .problem-item{padding:15px 16px}#problems-panel .problem-ai-head{padding:16px}}
+@media(prefers-reduced-motion:reduce){#problems-panel .problem-metrics article,#problems-panel .problem-item,#problems-panel .problem-refresh,#problems-panel .problem-solve{transition:none}}
