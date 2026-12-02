@@ -23,10 +23,17 @@ function showSwitchGate(){
  document.body.appendChild(gate);const control=gate.querySelector("#bai-light-switch"),state=gate.querySelector("#bai-lamp-state");
  control.addEventListener("click",()=>{
   const turningOn=!gate.classList.contains("is-on");
-  gate.classList.toggle("is-on",turningOn);gate.classList.add("portal-open");
+  gate.classList.toggle("is-on",turningOn);
+  gate.classList.toggle("portal-open",turningOn);
   state.textContent=turningOn?"ON · PORTAL READY":"OFF · PORTAL STANDBY";
   control.setAttribute("aria-label",turningOn?"Matikan lampu":"Nyalakan lampu");
-  screen.classList.remove("bai-switch-concealed");screen.classList.add("bai-portal-reveal");
+  if(turningOn){
+   screen.classList.remove("bai-switch-concealed");
+   screen.classList.add("bai-portal-reveal");
+  }else{
+   screen.classList.remove("bai-portal-reveal");
+   screen.classList.add("bai-switch-concealed");
+  }
  });
 }
 async function bootAuth(){
