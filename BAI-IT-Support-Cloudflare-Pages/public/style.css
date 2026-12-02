@@ -754,3 +754,18 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
     max-width:78vw !important;
   }
 }
+
+/* Super Admin password recovery link and panel */
+#forgot-password{
+ display:block;margin:12px auto 0;padding:7px 10px;border:0;background:transparent;
+ color:#70b8ff;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;
+}
+#recovery-panel{
+ margin-top:18px;padding:18px;border:1px solid rgba(112,184,255,.3);
+ border-radius:14px;background:rgba(10,24,48,.72);text-align:left;
+}
+#recovery-panel h2{margin:0 0 8px;font-size:18px}
+#recovery-panel>p{font-size:13px;opacity:.8}
+#recovery-form label{display:block;margin:12px 0;font-size:13px}
+#recovery-form input{display:block;width:100%;margin-top:6px;box-sizing:border-box}
+#recovery-cancel{display:block;width:100%;margin-top:10px}
