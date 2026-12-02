@@ -33,7 +33,7 @@ async function api(r,env){
   if(diff!==0)return json({ok:false,error:"Pemulihan tidak diaktifkan atau token tidak valid."},403);
   const d=await body(r),password=d?.password;
   if(typeof password!=="string"||password.length<12)return json({ok:false,error:"Password baru minimal 12 karakter."},400);
-  const target=await env.DB.prepare("SELECT id FROM users WHERE username='administrator' COLLATE NOCASE AND role='super_admin' AND is_active=1 LIMIT 1").first();
+  const target=await env.DB.prepare("SELECT id FROM users WHERE role='super_admin' AND is_active=1 ORDER BY created_at LIMIT 1").first();
   if(!target)return json({ok:false,error:"Akun Administrator aktif dengan role Super Admin tidak ditemukan."},404);
   const salt=randomHex(16),hash=salt+":"+await passHash(password,salt);
   const claim=await env.DB.prepare("INSERT OR IGNORE INTO app_settings(setting_key,setting_value,updated_at) VALUES('super_admin_recovery_used','1',strftime('%Y-%m-%dT%H:%M:%fZ','now'))").run();
