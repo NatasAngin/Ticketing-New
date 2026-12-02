@@ -21,6 +21,29 @@ const admin=u=>!!u&&["super_admin","admin"].includes(u.role);
 const superAdmin=u=>!!u&&u.role==="super_admin";
 async function audit(env,actor,action,type,id,metadata={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,resource_type,resource_id,metadata) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),actor||null,action,type,id||null,JSON.stringify(metadata)).run()}
 async function api(r,env){
+ if(new URL(r.url).pathname==="/api/recovery/super-admin"&&r.method==="POST"){
+  const configured=env.SUPER_ADMIN_RECOVERY_TOKEN;
+  const supplied=r.headers.get("x-recovery-token")||"";
+  if(!configured||supplied.length<32||supplied.length!==configured.length){
+   return json({ok:false,error:"Pemulihan tidak diaktifkan atau token tidak valid."},403);
+  }
+  const a=await crypto.subtle.digest("SHA-256",enc.encode(supplied));
+  const b=await crypto.subtle.digest("SHA-256",enc.encode(configured));
+  const x=new Uint8Array(a),y=new Uint8Array(b);let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];
+  if(diff!==0)return json({ok:false,error:"Pemulihan tidak diaktifkan atau token tidak valid."},403);
+  const d=await body(r),password=d?.password;
+  if(typeof password!=="string"||password.length<12)return json({ok:false,error:"Password baru minimal 12 karakter."},400);
+  const target=await env.DB.prepare("SELECT id FROM users WHERE username='administrator' COLLATE NOCASE AND role='super_admin' AND is_active=1 LIMIT 1").first();
+  if(!target)return json({ok:false,error:"Akun Administrator aktif dengan role Super Admin tidak ditemukan."},404);
+  const salt=randomHex(16),hash=salt+":"+await passHash(password,salt);
+  const claim=await env.DB.prepare("INSERT OR IGNORE INTO app_settings(setting_key,setting_value,updated_at) VALUES('super_admin_recovery_used','1',strftime('%Y-%m-%dT%H:%M:%fZ','now'))").run();
+  if(!(claim.meta?.changes>0))return json({ok:false,error:"Token pemulihan ini sudah pernah digunakan."},409);
+  await env.DB.prepare("UPDATE users SET password_hash=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(hash,target.id).run();
+  await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+  await audit(env,target.id,"password_recovery","user",target.id,{method:"one_time_recovery"});
+  return json({ok:true,message:"Password Super Admin berhasil diperbarui. Semua sesi lama telah diakhiri."});
+ }
+
  const u=new URL(r.url),p=u.pathname,m=r.method;
  if(p.startsWith("/api/")&&["POST","PUT","PATCH","DELETE"].includes(m)){const origin=r.headers.get("Origin");if(origin&&new URL(origin).host!==u.host)return json({ok:false,error:"Origin tidak diizinkan."},403)}
  if(p==="/api/health"&&m==="GET"){try{const q=await env.DB.prepare("SELECT 1 AS ok").first(),s=await env.DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('users','tickets','sessions','ticket_comments','ticket_attachments','ticket_events','app_settings','audit_logs','ticket_hold_periods','auth_login_attempts')").first();const ready=q?.ok===1&&s?.n===10;return json({ok:ready,service:"BAI IT Support API",worker:true,database:q?.ok===1,schema_ready:s?.n===10,checked_at:new Date().toISOString()},ready?200:503)}catch(e){return json({ok:false,worker:true,database:false,error:"Database unavailable."},503)}}
