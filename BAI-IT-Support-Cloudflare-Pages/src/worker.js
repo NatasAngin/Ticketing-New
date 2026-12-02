@@ -24,7 +24,7 @@ async function api(r,env){
  if(new URL(r.url).pathname==="/api/recovery/super-admin"&&r.method==="POST"){
   const configured=env.SUPER_ADMIN_RECOVERY_TOKEN;
   const supplied=r.headers.get("x-recovery-token")||"";
-  if(!configured||supplied.length<32||supplied.length!==configured.length||!crypto.subtle.timingSafeEqual){
+  if(!configured||supplied.length<32||supplied.length!==configured.length){
    return json({ok:false,error:"Pemulihan tidak diaktifkan atau token tidak valid."},403);
   }
   const a=await crypto.subtle.digest("SHA-256",enc.encode(supplied));
