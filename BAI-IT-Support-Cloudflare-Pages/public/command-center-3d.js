@@ -2,7 +2,20 @@
  let instance=null;
  function init(){
   const host=document.getElementById("cc-world"),canvas=document.getElementById("cc-3d-canvas");
-  if(!host||!canvas||!window.THREE)return;
+  if(!host||!canvas)return;
+  if(!window.THREE){
+   let status=host.querySelector(".cc-3d-loading");
+   if(!status){status=document.createElement("div");status.className="cc-3d-loading";status.textContent="Memuat engine 3D...";host.appendChild(status);}
+   if(!window.__baiThreeLoading){
+    window.__baiThreeLoading=true;
+    const loader=document.createElement("script");
+    loader.src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js";
+    loader.onload=()=>{window.__baiThreeLoading=false;status.remove();init();};
+    loader.onerror=()=>{window.__baiThreeLoading=false;status.textContent="Engine 3D gagal dimuat. Periksa koneksi internet atau akses CDN, lalu muat ulang halaman.";};
+    document.head.appendChild(loader);
+   }
+   return;
+  }
   if(instance&&instance.canvas===canvas){instance.resize();return;}
   const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x101a2b);scene.fog=new T.Fog(0x101a2b,17,34);
   const camera=new T.PerspectiveCamera(42,1,.1,100);
