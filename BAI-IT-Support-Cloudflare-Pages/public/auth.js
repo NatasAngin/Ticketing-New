@@ -139,3 +139,24 @@ async function accountAction(id,action){
 }
 async function changeAccountRole(id,role){const a=accounts.find(x=>x.id===id);if(!a)throw Error("Akun tidak ditemukan.");assertAccountPermission(a,role);await updateAccount(id,{name:a.name,username:a.username,role,password:""});await loadAccounts()}
 async function setAccountAccess(id,action){return accountAction(id,action)}
+
+const recoveryToggle=document.getElementById("forgot-password");
+const recoveryPanel=document.getElementById("recovery-panel");
+const recoveryForm=document.getElementById("recovery-form");
+if(recoveryToggle&&recoveryPanel&&recoveryForm){
+ recoveryToggle.addEventListener("click",()=>{recoveryPanel.classList.remove("hidden");recoveryToggle.classList.add("hidden");authError("recovery-error","")});
+ document.getElementById("recovery-cancel").addEventListener("click",()=>{recoveryForm.reset();recoveryPanel.classList.add("hidden");recoveryToggle.classList.remove("hidden");authError("recovery-error","")});
+ recoveryForm.addEventListener("submit",async e=>{
+  e.preventDefault();const b=document.getElementById("recovery-submit");b.disabled=true;authError("recovery-error","");
+  try{
+   const token=recoveryForm.elements.token.value.trim(),password=recoveryForm.elements.password.value,confirmPassword=recoveryForm.elements.confirmPassword.value;
+   if(token.length<32)throw Error("Token pemulihan tidak valid.");
+   if(password.length<12)throw Error("Password baru minimal 12 karakter.");
+   if(password!==confirmPassword)throw Error("Konfirmasi password tidak sama.");
+   await authApi("/api/recovery/super-admin",{method:"POST",headers:{"x-recovery-token":token},body:JSON.stringify({password})});
+   recoveryForm.reset();recoveryPanel.classList.add("hidden");recoveryToggle.classList.remove("hidden");
+   authError("login-error","Password Super Admin berhasil direset. Silakan login menggunakan password baru.");
+  }catch(error){authError("recovery-error",error)}
+  finally{b.disabled=false}
+ });
+}
