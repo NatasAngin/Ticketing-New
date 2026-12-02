@@ -18,10 +18,16 @@ async function setLoggedIn(user){
 function showSwitchGate(){
  const screen=document.getElementById("login-screen");if(!screen)return;
  screen.classList.add("bai-switch-concealed");document.getElementById("bai-switch-gate")?.remove();
- const gate=document.createElement("section");gate.id="bai-switch-gate";gate.setAttribute("aria-label","Gerbang lampu akses BAI IT Support");
- gate.innerHTML='<div class="bai-lamp-scene"><div class="bai-lamp-brand"><img src="logo-bai-new.svg?v=2" alt="Logo BAI"><span>BAI IT SUPPORT<small>SECURE ACCESS PORTAL</small></span></div><div class="bai-lamp-wire"></div><div class="bai-lamp-shade"><span></span></div><div class="bai-lamp-bulb"></div><div class="bai-lamp-beam"></div><div class="bai-lamp-floor"></div><div class="bai-lamp-switch-wrap"><span>LIGHT CONTROL</span><button class="bai-lamp-switch" id="bai-light-switch" type="button" aria-label="Nyalakan lampu untuk membuka portal login"><span></span></button><small id="bai-lamp-state">OFF · SENTUH SAKLAR</small></div><p class="bai-lamp-caption">A BETTER WAY TO ACCESS IT SERVICES</p></div>';
- document.body.appendChild(gate);const control=gate.querySelector("#bai-light-switch");
- control.addEventListener("click",()=>{if(gate.classList.contains("is-on"))return;control.disabled=true;gate.classList.add("is-on");gate.querySelector("#bai-lamp-state").textContent="ON · PORTAL READY";screen.classList.remove("bai-switch-concealed");screen.classList.add("bai-portal-reveal");gate.classList.add("portal-open");window.setTimeout(()=>{gate.classList.add("is-leaving");window.setTimeout(()=>{gate.remove();screen.classList.remove("bai-portal-reveal")},1000)},1700)});
+ const gate=document.createElement("section");gate.id="bai-switch-gate";gate.setAttribute("aria-label","Kontrol lampu akses BAI IT Support");
+ gate.innerHTML='<div class="bai-lamp-scene"><div class="bai-lamp-brand"><img src="logo-bai-new.svg?v=2" alt="Logo BAI"><span>BAI IT SUPPORT<small>SECURE ACCESS PORTAL</small></span></div><div class="bai-lamp-wire"></div><div class="bai-lamp-shade"><span></span></div><div class="bai-lamp-bulb"></div><div class="bai-lamp-beam"></div><div class="bai-lamp-floor"></div><div class="bai-lamp-switch-wrap"><span>LIGHT CONTROL</span><button class="bai-lamp-switch" id="bai-light-switch" type="button" aria-label="Nyalakan atau matikan lampu"><span></span></button><small id="bai-lamp-state">OFF · SENTUH SAKLAR</small></div><p class="bai-lamp-caption">A BETTER WAY TO ACCESS IT SERVICES</p></div>';
+ document.body.appendChild(gate);const control=gate.querySelector("#bai-light-switch"),state=gate.querySelector("#bai-lamp-state");
+ control.addEventListener("click",()=>{
+  const turningOn=!gate.classList.contains("is-on");
+  gate.classList.toggle("is-on",turningOn);gate.classList.add("portal-open");
+  state.textContent=turningOn?"ON · PORTAL READY":"OFF · PORTAL STANDBY";
+  control.setAttribute("aria-label",turningOn?"Matikan lampu":"Nyalakan lampu");
+  screen.classList.remove("bai-switch-concealed");screen.classList.add("bai-portal-reveal");
+ });
 }
 async function bootAuth(){
  const form=document.getElementById("login-form"),button=document.getElementById("login-button");
