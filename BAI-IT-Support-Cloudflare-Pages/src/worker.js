@@ -98,10 +98,22 @@ async function api(r,env){
  }
  if(p==="/api/data"&&m==="GET"){
   if(!current)return json({ok:false,error:"Login diperlukan."},401);
-  const q=admin(current)?await env.DB.prepare("SELECT * FROM tickets ORDER BY created_at DESC").all():await env.DB.prepare("SELECT * FROM tickets WHERE owner_id=? ORDER BY created_at DESC").bind(current.id).all();
-  const rows=q.results||[],tickets=[];
-  for(const t of rows){const h=await env.DB.prepare("SELECT started_at,ended_at FROM ticket_hold_periods WHERE ticket_id=? ORDER BY started_at").bind(t.id).all();tickets.push({id:t.id,title:t.title,requester:t.requester,department:t.department,category:t.category,priority:t.priority,status:t.status,pic:t.pic,ownerId:t.owner_id,assignedAccountId:t.assigned_user_id,assignmentMode:t.assignment_mode,assignedBy:t.assigned_by,assignedAt:t.assigned_at,sla:t.sla_hours,notes:t.description,rejectionReason:t.rejection_reason,holdReason:t.hold_reason,created:t.created_at,resolved:t.resolved_at,rejectedAt:t.rejected_at,holdPeriods:(h.results||[]).map(x=>({start:x.started_at,end:x.ended_at}))})}
-  const settings=await env.DB.prepare("SELECT setting_key,setting_value FROM app_settings").all(),values={};for(const x of settings.results||[]){try{values[x.setting_key]=JSON.parse(x.setting_value)}catch{values[x.setting_key]=x.setting_value}}
+  const query=admin(current)
+   ?"SELECT t.*,h.started_at AS hold_started_at,h.ended_at AS hold_ended_at FROM tickets t LEFT JOIN ticket_hold_periods h ON h.ticket_id=t.id ORDER BY t.created_at DESC,h.started_at ASC"
+   :"SELECT t.*,h.started_at AS hold_started_at,h.ended_at AS hold_ended_at FROM tickets t LEFT JOIN ticket_hold_periods h ON h.ticket_id=t.id WHERE t.owner_id=? ORDER BY t.created_at DESC,h.started_at ASC";
+  const q=admin(current)?await env.DB.prepare(query).all():await env.DB.prepare(query).bind(current.id).all();
+  const byId=new Map();
+  for(const row of q.results||[]){
+   let ticket=byId.get(row.id);
+   if(!ticket){
+    ticket={id:row.id,title:row.title,requester:row.requester,department:row.department,category:row.category,priority:row.priority,status:row.status,pic:row.pic,ownerId:row.owner_id,assignedAccountId:row.assigned_user_id,assignmentMode:row.assignment_mode,assignedBy:row.assigned_by,assignedAt:row.assigned_at,sla:row.sla_hours,notes:row.description,rejectionReason:row.rejection_reason,holdReason:row.hold_reason,created:row.created_at,resolved:row.resolved_at,rejectedAt:row.rejected_at,holdPeriods:[]};
+    byId.set(row.id,ticket);
+   }
+   if(row.hold_started_at)ticket.holdPeriods.push({start:row.hold_started_at,end:row.hold_ended_at});
+  }
+  const tickets=[...byId.values()];
+  const settings=await env.DB.prepare("SELECT setting_key,setting_value FROM app_settings").all(),values={};
+  for(const x of settings.results||[]){try{values[x.setting_key]=JSON.parse(x.setting_value)}catch{values[x.setting_key]=x.setting_value}}
   return json({ok:true,tickets,categories:values.categories||["Support","Network & Security"],pics:values.pics||[],target:Number(values.target)||95,demo:!!values.demo});
  }
  if(p==="/api/data"&&m==="PUT"){
