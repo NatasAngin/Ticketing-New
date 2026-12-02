@@ -17,7 +17,10 @@
    return;
   }
   if(instance&&instance.canvas===canvas){instance.resize();return;}
-  const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x101a2b);scene.fog=new T.Fog(0x101a2b,17,34);
+  const T=window.THREE;
+  const showError=(err)=>{let panel=host.querySelector(".cc-3d-loading");if(!panel){panel=document.createElement("div");panel.className="cc-3d-loading";host.appendChild(panel);}panel.textContent="3D tidak dapat dirender: "+(err?.message||String(err));console.error("BAI 3D:",err);};
+  try {
+  const scene=new T.Scene();scene.background=new T.Color(0x263f5c);scene.fog=new T.Fog(0x263f5c,20,38);
   const camera=new T.PerspectiveCamera(42,1,.1,100);
   let theta=Math.PI/4,phi=1.02,distance=15,drag=false,lastX=0,lastY=0;
   const target=new T.Vector3(0,1.15,0);
@@ -91,7 +94,9 @@
   let raf=0;const clock=new T.Clock();
   function animate(){raf=requestAnimationFrame(animate);const t=clock.getElapsedTime();staff.forEach(s=>{s.arm1.rotation.z=-.6+Math.sin(t*1.4+s.phase)*.08;s.arm2.rotation.z=.6-Math.sin(t*1.4+s.phase)*.08;s.head.rotation.y=Math.sin(t*.55+s.phase)*.08});particles.rotation.y=t*.012;renderer.render(scene,camera)}
   animate();
+  renderer.render(scene,camera);
   instance={canvas,resize,dispose(){cancelAnimationFrame(raf);ro?.disconnect();renderer.dispose();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up)}};
+  } catch(err) { showError(err); }
  }
  window.initializeCommandCenter3D=init;
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&instance)instance.resize()});
