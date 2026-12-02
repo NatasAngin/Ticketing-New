@@ -173,16 +173,53 @@ function problemSimilarity(a,b){const A=new Set(a),B=new Set(b);if(!A.size||!B.s
 function buildProblemGroups(ts){
  const groups=[];
  for(const t of [...ts].sort((a,b)=>new Date(b.created)-new Date(a.created))){
-  const titleTokens=problemTokens(t.title),tokens=titleTokens.length?titleTokens:problemTokens((t.category||'')+' '+(t.notes||'').slice(0,180)),cat=String(t.category||'').toLowerCase();
+  const titleTokens=problemTokens(t.title),contextTokens=problemTokens([t.category,t.notes].join(' ')).slice(0,36),cat=String(t.category||'').trim().toLowerCase();
   let best=null,bestScore=0;
-  for(const g of groups){const sim=problemSimilarity(tokens,g.tokens),sameCat=!cat||!g.category||cat===g.category,threshold=sameCat?0.34:0.52;if(sim.common>=2&&sim.score>=threshold&&sim.score>bestScore){best=g;bestScore=sim.score}}
-  if(best){best.tickets.push(t);if(!best.category)best.category=cat;}else groups.push({tokens,category:cat,tickets:[t]});
+  for(const g of groups){
+   const titleSim=problemSimilarity(titleTokens,g.titleTokens),contextSim=problemSimilarity(contextTokens,g.contextTokens);
+   const sameCat=!cat||!g.category||cat===g.category;
+   const titleMatch=titleSim.common>=1&&titleSim.score>=0.25;
+   const contextMatch=contextSim.common>=3&&contextSim.score>=0.18;
+   const score=Math.max(titleMatch?titleSim.score:0,contextMatch?contextSim.score*0.86:0);
+   const valid=(titleMatch||contextMatch)&&(sameCat||score>=0.34);
+   if(valid&&score>bestScore){best=g;bestScore=score}
+  }
+  if(best){best.tickets.push(t);if(!best.category)best.category=cat;best.contextTokens=[...new Set([...best.contextTokens,...contextTokens])].slice(0,48);}
+  else groups.push({titleTokens,contextTokens,category:cat,tickets:[t]});
  }
  return groups.filter(g=>g.tickets.length>=2).map(g=>{
   const all=g.tickets,done=all.filter(t=>t.status==='Selesai'),active=all.filter(t=>isActiveTicket(t)),counts=new Map();
   for(const t of all){const k=String(t.title||'Masalah tanpa judul').trim();counts.set(k,(counts.get(k)||0)+1)}
   return{title:[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||'Masalah berulang',tickets:all,count:all.length,active:active.length,done:done.length,category:[...new Set(all.map(t=>t.category).filter(Boolean))].join(', ')||'Belum dikategorikan',departments:[...new Set(all.map(t=>t.department).filter(Boolean))]};
  }).sort((a,b)=>b.count-a.count||b.active-a.active);
+}
+function problemVisibleTickets(){return tickets.filter(canSeeTicket);}
+let problemRefreshing=false,problemLastRefresh=0;
+async function refreshProblemData(showToast=false){
+ if(!activeUser||problemRefreshing)return false;
+ problemRefreshing=true;
+ try{
+  await dataSyncQueue.catch(()=>{});
+  const response=await fetch('/api/data',{credentials:'same-origin',cache:'no-store'});
+  let data;try{data=await response.json()}catch{throw Error('Respons database tiket tidak valid.')}
+  if(!response.ok||data.ok===false)throw Error(data.error||'Data tiket terbaru tidak dapat dimuat.');
+  tickets=(data.tickets||[]).map(t=>({...t,sla:Number(t.sla)||24,holdPeriods:Array.isArray(t.holdPeriods)?t.holdPeriods:[]}));
+  if(isAdmin()){
+   categories=Array.isArray(data.categories)?data.categories:categories;
+   pics=Array.isArray(data.pics)?data.pics:pics;
+   target=Number(data.target)||target;
+   demo=!!data.demo;
+  }
+  localStorage.setItem(KEY,JSON.stringify({tickets,target,demo,pics,categories}));
+  problemLastRefresh=Date.now();
+  if(view==='problems')renderProblems();
+  if(showToast)toast('Data ticketing terbaru berhasil disinkronkan.');
+  return true;
+ }catch(error){
+  console.error('Problem intelligence sync:',error);
+  if(showToast)toast('Sinkronisasi gagal: '+error.message);
+  return false;
+ }finally{problemRefreshing=false}
 }
 function problemPlaybook(g){
  const text=g.tickets.map(t=>[t.title,t.category,t.notes].join(' ')).join(' ').toLowerCase();
@@ -198,17 +235,17 @@ function problemPlaybook(g){
  return rules.find(r=>r.keys.some(k=>text.includes(k)))||{name:'Gangguan layanan TI umum',cause:'Histori menunjukkan gejala yang mirip, tetapi detail teknis belum cukup untuk memastikan akar masalah. Sumbernya mungkin pada perangkat pengguna, konfigurasi, konektivitas, atau layanan pusat.',now:['Bandingkan pengguna, lokasi, perangkat, waktu, pesan error, dan langkah yang telah dicoba.','Uji apakah masalah dapat direplikasi pada perangkat atau akun lain.','Kumpulkan log/screenshot dan isolasi lapisan perangkat, jaringan, akun, hingga aplikasi.'],fix:['Terapkan perbaikan setelah penyebab terkonfirmasi dan uji bersama pengguna.','Eskalasi ke pemilik layanan/vendor dengan bukti teknis lengkap bila diperlukan.'],prevent:['Wajibkan tiket mencatat lokasi, aset, gejala, waktu, dan bukti error.','Simpan solusi teruji sebagai knowledge base.']};
 }
 function formulateProblemSolution(index){
- const g=buildProblemGroups(selected())[Number(index)];if(!g)return;const p=problemPlaybook(g),out=$('#problem-ai-output');
+ const g=buildProblemGroups(problemVisibleTickets())[Number(index)];if(!g)return;const p=problemPlaybook(g),out=$('#problem-ai-output');
  const sample=g.tickets.slice(0,4).map(t=>'<li>'+esc(t.title)+' <small>('+esc(t.department||'Departemen tidak dicatat')+' · '+esc(t.status||'Status tidak diketahui')+')</small></li>').join('');
  out.innerHTML='<div class="problem-ai-result"><span class="problem-ai-label">AI-ASSISTED ANALYSIS · '+esc(p.name)+'</span><h3>'+esc(g.title)+'</h3><p class="problem-ai-meta">'+g.count+' tiket terkait · '+g.active+' masih aktif · '+g.done+' selesai</p><h4>1. Dugaan akar masalah</h4><p>'+esc(p.cause)+'</p><h4>2. Langkah penanganan</h4><ol>'+p.now.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><h4>3. Solusi perbaikan</h4><ul>'+p.fix.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><h4>4. Pencegahan agar tidak berulang</h4><ul>'+p.prevent.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><h4>5. Sampel tiket yang dianalisis</h4><ul>'+sample+'</ul><p class="problem-ai-disclaimer">Rekomendasi awal berdasarkan pola histori dan basis pengetahuan IT, bukan kepastian akar masalah. Validasi hasil pemeriksaan teknis sebelum perubahan dilakukan.</p></div>';
 }
 function renderProblems(){
  const root=$('#problems-panel');if(!root||root.classList.contains('hidden')||!activeUser)return;
- const ts=selected(),groups=buildProblemGroups(ts),affected=groups.reduce((n,g)=>n+g.count,0),active=groups.reduce((n,g)=>n+g.active,0);
+ const ts=problemVisibleTickets(),groups=buildProblemGroups(ts),affected=groups.reduce((n,g)=>n+g.count,0),active=groups.reduce((n,g)=>n+g.active,0);
  $('#problem-total').textContent=ts.length;$('#problem-groups').textContent=groups.length;$('#problem-affected').textContent=affected;$('#problem-active').textContent=active;
- $('#problem-updated').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'});
+ $('#problem-updated').textContent=(problemLastRefresh?'Sinkron D1 · ':'Data lokal · ')+new Date(problemLastRefresh||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'});
  $('#problem-list').innerHTML=groups.length?groups.map((g,i)=>'<article class="problem-item"><div class="problem-item-main"><div><span class="problem-rank">#'+(i+1)+'</span><span class="problem-category">'+esc(g.category)+'</span></div><h4>'+esc(g.title)+'</h4><p>'+g.count+' tiket berulang · '+g.active+' aktif · '+g.done+' selesai</p><small>Departemen: '+esc(g.departments.join(', ')||'Belum dicatat')+'</small></div><button type="button" class="problem-solve" data-problem-index="'+i+'">✦ Rumuskan solusi</button></article>').join(''):'<div class="problem-empty"><b>Belum ditemukan masalah berulang</b><p>Belum ada dua tiket atau lebih dengan pola judul yang cukup mirip pada periode ini. Coba pilih semua periode atau lengkapi judul dan uraian tiket.</p></div>';
 }
 $('#problem-list')?.addEventListener('click',e=>{const b=e.target.closest('[data-problem-index]');if(b)formulateProblemSolution(b.dataset.problemIndex)});
-$('#problem-refresh')?.addEventListener('click',()=>{renderProblems();toast('Analisis masalah berulang diperbarui')});
-setInterval(()=>{if(view==='problems')renderProblems()},30000);
+$('#problem-refresh')?.addEventListener('click',()=>refreshProblemData(true));
+setInterval(()=>{if(view==='problems')refreshProblemData(false)},30000);
