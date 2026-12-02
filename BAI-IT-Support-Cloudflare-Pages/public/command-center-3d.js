@@ -99,5 +99,14 @@
   } catch(err) { showError(err); }
  }
  window.initializeCommandCenter3D=init;
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&instance)instance.resize()});
+ // Observe panel visibility so the renderer starts only after the hidden dashboard panel is displayed.
+ const startWhenVisible=()=>{
+  const host=document.getElementById("cc-world"),panel=document.getElementById("command3d-panel");
+  if(!host||!panel||panel.classList.contains("hidden"))return;
+  requestAnimationFrame(()=>setTimeout(()=>init(),80));
+ };
+ const panel=document.getElementById("command3d-panel");
+ if(panel&&window.MutationObserver){new MutationObserver(startWhenVisible).observe(panel,{attributes:true,attributeFilter:["class","style"]});}
+ document.addEventListener("DOMContentLoaded",startWhenVisible);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(instance)instance.resize();else startWhenVisible();}});
 })();
