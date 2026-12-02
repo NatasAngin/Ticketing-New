@@ -179,7 +179,7 @@ function renderCommandCenter(){
  const attention=[...active].sort((a,b)=>(onTime(a)?1:0)-(onTime(b)?1:0)).slice(0,4);
  $('#cc-attention').innerHTML=attention.length?attention.map(t=>'<div class="cc-ticket-row"><span class="cc-ticket-dot '+(onTime(t)?'safe':'danger')+'"></span><div><b>'+esc(t.title)+'</b><small>'+esc(t.pic||'Belum ditugaskan')+' · '+esc(t.priority||'Medium')+'</small></div><em>'+esc(t.status)+'</em></div>').join(''):'<div class="cc-empty">Tidak ada tiket aktif. Semua terkendali.</div>';
  const gs=group(ts).slice(0,4);
- $('#cc-pics').innerHTML=gs.length?gs.map(g=>'<div class="cc-pic-row"><span class="cc-avatar">'+esc((g.pic||'IT').split(/\\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())+'</span><div><b>'+esc(g.pic)+'</b><small>'+g.done.length+' selesai dari '+g.all.length+' tiket</small></div><strong>'+(g.pct===null?'—':g.pct.toFixed(0)+'%')+'</strong></div>').join(''):'<div class="cc-empty">Belum ada data PIC.</div>';
+ $('#cc-pics').innerHTML=gs.length?gs.map(g=>'<div class="cc-pic-row"><span class="cc-avatar">'+esc((g.pic||'IT').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())+'</span><div><b>'+esc(g.pic)+'</b><small>'+g.done.length+' selesai dari '+g.all.length+' tiket</small></div><strong>'+(g.pct===null?'—':g.pct.toFixed(0)+'%')+'</strong></div>').join(''):'<div class="cc-empty">Belum ada data PIC.</div>';
 }
 function commandCenterAnswer(kind){
  const ts=selected(),active=ts.filter(t=>isActiveTicket(t)),done=ts.filter(t=>t.status==='Selesai'),late=active.filter(t=>!onTime(t)),pct=done.length?done.filter(onTime).length/done.length*100:null;
