@@ -719,3 +719,38 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
     max-width:72vw !important;
   }
 }
+
+
+/* Use the complete transparent BAI logo artwork without clipping. */
+#bai-switch-gate .bai-switch-brand .bai-switch-mark{
+  display:block !important;
+  width:290px !important;
+  height:174px !important;
+  max-width:min(78vw,290px) !important;
+  max-height:none !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  object-fit:contain !important;
+  object-position:center center !important;
+  aspect-ratio:290 / 174 !important;
+  flex:0 0 auto !important;
+  overflow:visible !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  filter:drop-shadow(0 5px 18px rgba(0,0,0,.22)) !important;
+}
+#bai-switch-gate .bai-switch-brand{
+  align-items:center !important;
+  overflow:visible !important;
+  height:auto !important;
+  max-height:none !important;
+}
+@media(max-width:520px){
+  #bai-switch-gate .bai-switch-brand .bai-switch-mark{
+    width:240px !important;
+    height:144px !important;
+    max-width:78vw !important;
+  }
+}
