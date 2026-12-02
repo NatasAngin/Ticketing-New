@@ -921,3 +921,7 @@ tbody tr:hover{background:hsl(var(--nx-cycle-hue) 75% 55% / .055)}
 .cc-ai-back{display:inline-flex;align-items:center;gap:8px;margin:14px 16px 0;padding:9px 13px;border:1px solid #41617f;border-radius:9px;background:linear-gradient(135deg,#193653,#10243a);color:#d8efff;font-size:11px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
 .cc-ai-back:hover{background:linear-gradient(135deg,#24577a,#173650);border-color:#69dce2;transform:translateX(-2px)}
 .cc-ai-back:focus-visible{outline:2px solid #65e9c1;outline-offset:3px}
+
+.cc-top-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.cc-top-actions .cc-ai-back{margin:0;white-space:nowrap}
+@media(max-width:760px){.cc-top-actions{justify-content:flex-start}.cc-top-actions .cc-ai-back{font-size:10px}}
