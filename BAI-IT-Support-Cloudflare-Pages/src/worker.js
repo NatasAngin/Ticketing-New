@@ -175,6 +175,22 @@ async function api(r,env){
   await audit(env,current.id,existing?"update":"create","it_toolbox_meeting",existing?.id||id,{meetingDate:date});
   return json({ok:true,message:"Rekap Toolbox Meeting tersimpan.",id:existing?.id||id},existing?200:201);
  }
+
+ if(p==="/api/tbm/actions"&&["GET","POST","PATCH"].includes(m)){
+  if(!current)return json({ok:false,error:"Login diperlukan."},401);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS it_toolbox_actions (id TEXT PRIMARY KEY, meeting_date TEXT NOT NULL, title TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '', due_date TEXT, priority TEXT NOT NULL DEFAULT 'Medium', status TEXT NOT NULL DEFAULT 'Open', created_by TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run();
+  if(m==="GET"){const q=await env.DB.prepare("SELECT * FROM it_toolbox_actions ORDER BY CASE status WHEN 'Open' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,COALESCE(due_date,meeting_date),created_at DESC LIMIT 500").all();return json({ok:true,actions:q.results||[]})}
+  const d=await body(r),clean=(v,n)=>String(v||"").trim().slice(0,n);
+  if(m==="POST"){
+   const title=clean(d.title,240),meetingDate=clean(d.meetingDate,10),owner=clean(d.owner,100),due=clean(d.dueDate,10),priority=["Low","Medium","High","Critical"].includes(d.priority)?d.priority:"Medium";
+   if(!title||!/^\\d{4}-\\d{2}-\\d{2}$/.test(meetingDate))return json({ok:false,error:"Judul tugas dan tanggal meeting wajib valid."},400);
+   if(due&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(due))return json({ok:false,error:"Tanggal target tidak valid."},400);
+   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO it_toolbox_actions(id,meeting_date,title,owner,due_date,priority,status,created_by) VALUES(?,?,?,?,?,?,'Open',?)").bind(id,meetingDate,title,owner,due||null,priority,current.id).run();await audit(env,current.id,"create","it_toolbox_action",id,{meetingDate});return json({ok:true,id},201);
+  }
+  const id=clean(d.id,80),status=clean(d.status,20);if(!id||!["Open","In Progress","Completed"].includes(status))return json({ok:false,error:"Status tindak lanjut tidak valid."},400);
+  const result=await env.DB.prepare("UPDATE it_toolbox_actions SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status,id).run();if(!result.meta?.changes)return json({ok:false,error:"Tindak lanjut tidak ditemukan."},404);await audit(env,current.id,"update","it_toolbox_action",id,{status});return json({ok:true});
+ }
+
  if(p==="/api/tbm/holidays"&&m==="PUT"){
   if(!admin(current))return json({ok:false,error:"Hanya Administrator yang dapat mengelola kalender libur."},403);
   const d=await body(r);if(!Array.isArray(d?.dates)||d.dates.length>100)return json({ok:false,error:"Daftar tanggal libur tidak valid."},400);
