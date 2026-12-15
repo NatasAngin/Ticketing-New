@@ -143,6 +143,46 @@ async function api(r,env){
   }
   return json({ok:true,saved:d.tickets.length});
  }
+
+ if(p==="/api/tbm"&&(m==="GET"||m==="POST"||m==="DELETE")){
+  if(!current)return json({ok:false,error:"Login diperlukan."},401);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS it_toolbox_meetings (id TEXT PRIMARY KEY, meeting_date TEXT NOT NULL UNIQUE, topic TEXT NOT NULL DEFAULT '', issues TEXT NOT NULL DEFAULT '', work_plan TEXT NOT NULL DEFAULT '', risks TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '', actions TEXT NOT NULL DEFAULT '', attendees TEXT NOT NULL DEFAULT '[]', source_ticket_ids TEXT NOT NULL DEFAULT '[]', created_by TEXT NOT NULL, updated_by TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run();
+  if(m==="GET"){
+   const q=await env.DB.prepare("SELECT * FROM it_toolbox_meetings ORDER BY meeting_date DESC LIMIT 240").all();
+   const setting=await env.DB.prepare("SELECT setting_value FROM app_settings WHERE setting_key='tbm_holidays'").first();
+   return json({ok:true,meetings:(q.results||[]).map(x=>({...x,attendees:JSON.parse(x.attendees||"[]"),sourceTicketIds:JSON.parse(x.source_ticket_ids||"[]")})),holidays:setting?JSON.parse(setting.setting_value):[]});
+  }
+  if(m==="DELETE"){
+   const id=new URL(r.url).searchParams.get("id");if(!id)return json({ok:false,error:"ID laporan wajib diisi."},400);
+   const row=await env.DB.prepare("SELECT created_by FROM it_toolbox_meetings WHERE id=?").bind(id).first();if(!row)return json({ok:false,error:"Laporan tidak ditemukan."},404);
+   if(!admin(current)&&row.created_by!==current.id)return json({ok:false,error:"Tidak memiliki akses menghapus laporan ini."},403);
+   await env.DB.prepare("DELETE FROM it_toolbox_meetings WHERE id=?").bind(id).run();await audit(env,current.id,"delete","it_toolbox_meeting",id);return json({ok:true});
+  }
+  const d=await body(r),date=String(d?.meetingDate||"");const parsed=/^\\d{4}-\\d{2}-\\d{2}$/.test(date)?new Date(date+"T12:00:00Z"):null;
+  if(!parsed||Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date)return json({ok:false,error:"Tanggal meeting tidak valid."},400);
+  const day=parsed.getUTCDay();if(day===0||day===6)return json({ok:false,error:"Toolbox Meeting hanya dijadwalkan Senin sampai Jumat."},400);
+  const setting=await env.DB.prepare("SELECT setting_value FROM app_settings WHERE setting_key='tbm_holidays'").first(),holidays=setting?JSON.parse(setting.setting_value):[];
+  if(holidays.includes(date))return json({ok:false,error:"Tanggal tersebut ditandai sebagai hari libur."},400);
+  const clean=(v,n)=>String(v||"").trim().slice(0,n);
+  const topic=clean(d.topic,180);if(!topic)return json({ok:false,error:"Topik meeting wajib diisi."},400);
+  const id=clean(d.id,80)||crypto.randomUUID();
+  const existing=await env.DB.prepare("SELECT id,created_by FROM it_toolbox_meetings WHERE meeting_date=?").bind(date).first();
+  if(existing&&!admin(current)&&existing.created_by!==current.id)return json({ok:false,error:"Laporan tanggal ini sudah dibuat oleh anggota lain."},409);
+  const attendees=Array.isArray(d.attendees)?d.attendees.map(x=>clean(x,80)).filter(Boolean).slice(0,50):[];
+  const ticketIds=Array.isArray(d.sourceTicketIds)?d.sourceTicketIds.map(x=>clean(x,80)).slice(0,50):[];
+  await env.DB.prepare("INSERT INTO it_toolbox_meetings(id,meeting_date,topic,issues,work_plan,risks,summary,actions,attendees,source_ticket_ids,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(meeting_date) DO UPDATE SET topic=excluded.topic,issues=excluded.issues,work_plan=excluded.work_plan,risks=excluded.risks,summary=excluded.summary,actions=excluded.actions,attendees=excluded.attendees,source_ticket_ids=excluded.source_ticket_ids,updated_by=excluded.updated_by,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')")
+   .bind(existing?.id||id,date,topic,clean(d.issues,5000),clean(d.workPlan,5000),clean(d.risks,5000),clean(d.summary,5000),clean(d.actions,5000),JSON.stringify(attendees),JSON.stringify(ticketIds),existing?.created_by||current.id,current.id).run();
+  await audit(env,current.id,existing?"update":"create","it_toolbox_meeting",existing?.id||id,{meetingDate:date});
+  return json({ok:true,message:"Rekap Toolbox Meeting tersimpan.",id:existing?.id||id},existing?200:201);
+ }
+ if(p==="/api/tbm/holidays"&&m==="PUT"){
+  if(!admin(current))return json({ok:false,error:"Hanya Administrator yang dapat mengelola kalender libur."},403);
+  const d=await body(r);if(!Array.isArray(d?.dates)||d.dates.length>100)return json({ok:false,error:"Daftar tanggal libur tidak valid."},400);
+  const dates=[...new Set(d.dates.filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))].sort();
+  await env.DB.prepare("INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES('tbm_holidays',?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=excluded.updated_at").bind(JSON.stringify(dates)).run();
+  return json({ok:true,holidays:dates});
+ }
+
  const ticketMatch=p.match(/^\/api\/tickets\/([^/]+)$/);
  if(ticketMatch&&m==="DELETE"){if(!admin(current))return json({ok:false,error:"Hanya administrator yang dapat menghapus tiket."},403);const id=decodeURIComponent(ticketMatch[1]);await audit(env,current.id,"delete","ticket",id);const result=await env.DB.prepare("DELETE FROM tickets WHERE id=?").bind(id).run();return json({ok:true,deleted:result.meta?.changes||0})}
  if(p.startsWith("/api/"))return json({ok:false,error:"Endpoint API belum tersedia."},404);
