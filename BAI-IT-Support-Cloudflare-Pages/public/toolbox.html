@@ -49,6 +49,35 @@
 #form-error{color:#ff9e95}
 #toast{background:#172b49;color:#fff;border:1px solid #526782;box-shadow:0 8px 25px #02081780}
 @media(max-width:760px){.tbm-hero{padding:20px}.tbm-card{padding:15px}}
+
+.tbm-print-report{display:none}
+@media print{
+ @page{size:A4;margin:15mm}
+ html,body{background:#fff!important;color:#182536!important;font-family:Arial,sans-serif!important}
+ body>*{display:none!important}
+ body>.tbm-print-report{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;color:#182536!important;background:#fff!important;font-size:10pt!important;line-height:1.55}
+ .tbm-print-report *{box-sizing:border-box}
+ .report-top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #176e5c;padding-bottom:9px;margin-bottom:22px}
+ .report-brand{font-size:12pt;font-weight:800;letter-spacing:.4px;color:#164b43}
+ .report-kicker{font-size:8pt;letter-spacing:1.5px;color:#607386}
+ .tbm-print-report h1{text-align:center;font-size:21pt;letter-spacing:1px;margin:8px 0 3px;color:#142b40}
+ .report-subtitle{text-align:center;color:#657487;font-size:9pt;margin:0 0 22px}
+ .report-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
+ .report-meta>div{border:1px solid #d7e0e6;border-radius:5px;padding:8px 10px;min-height:48px}
+ .report-meta span{display:block;font-size:7pt;letter-spacing:.8px;color:#718096;margin-bottom:3px}
+ .report-meta b{font-size:9pt;color:#172b40}
+ .tbm-print-report section{margin:0 0 15px;break-inside:avoid}
+ .tbm-print-report section h2{font-size:10pt;color:#176e5c;border-bottom:1px solid #cbd9d7;padding-bottom:5px;margin:0 0 7px}
+ .tbm-print-report section p{font-size:9pt;line-height:1.6;color:#263747;margin:0;white-space:normal;overflow-wrap:anywhere}
+ .report-empty{color:#8a969f;font-style:italic}
+ .report-table{width:100%;border-collapse:collapse;margin-top:9px;white-space:normal}
+ .report-table th{background:#eaf2f0!important;color:#244b45!important;font-size:7pt;padding:6px;border:1px solid #cbd8d5}
+ .report-table td{font-size:7.5pt;padding:6px;border:1px solid #d7e0e6;color:#253748;vertical-align:top}
+ .report-attendees{margin:0;padding-left:20px;columns:2;font-size:9pt}
+ .report-sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:35px 0 20px;text-align:center;font-size:9pt;break-inside:avoid}
+ .report-sign b{display:inline-block;margin-top:48px;min-width:150px;border-top:1px solid #7b8790;padding-top:5px}
+ .report-footer{border-top:1px solid #d7e0e6;padding-top:7px;text-align:center;font-size:7pt;color:#7c8994}
+}
 </style></head><body><aside><a class="brand" href="index.html"><img class="brand-logo" src="logo-bai.svg" alt="BAI"><span>IT Support<small>BORNEO ALUMINA INDONESIA</small></span></a><div class="workspace">◈ &nbsp; PT Borneo Alumina Indonesia</div><label>LAYANAN TI INTERNAL</label><a class="nav" href="index.html">▦ &nbsp; Dashboard IT</a><a class="nav active" href="toolbox.html">▣ &nbsp; IT Toolbox Meeting</a><div class="sidebottom"><span class="online"></span> Database server aktif<small>Rekap TBM tersimpan terpusat</small><div class="profile">IT <span><b id="user-name">Tim IT</b><small id="user-role">Internal IT</small></span></div><button id="logout" type="button">Logout</button></div></aside><main><header><span>BAI IT Support <b>/</b> <strong>IT Toolbox Meeting</strong></span><span id="clock"></span><span class="header-right">● &nbsp; INTERNAL IT</span></header><div class="content tbm-wrap"><div class="tbm-hero"><div><div class="eyebrow" style="color:#a9dfc9">DAILY TEAM BRIEFING</div><h2>IT Toolbox Meeting</h2><p>Rekap pembahasan harian, kendala, risiko, pekerjaan, dan tindak lanjut tim IT.</p></div><div class="tbm-fixed">SENIN–JUMAT · 08.00–08.15 WIB<br><small style="color:#d2e9e2">15 menit · Sabtu/Minggu libur</small></div></div>
 <div class="tbm-stats"><div class="tbm-stat"><strong id="stat-total">0</strong><span>Meeting tercatat</span></div><div class="tbm-stat"><strong id="stat-month">0</strong><span>Meeting bulan ini</span></div><div class="tbm-stat"><strong id="stat-actions">0</strong><span>Tindak lanjut terbuka*</span></div><div class="tbm-stat"><strong id="stat-attendance">0</strong><span>Total catatan peserta</span></div></div>
 <div class="tbm-grid"><section class="tbm-card"><h3 id="form-heading">Rekap Toolbox Meeting Harian</h3><div class="tbm-muted">Pilih tanggal kerja pada kalender. Bahan agenda disarankan dari tiket aktif dan tindak lanjut TBM sebelumnya.</div><div class="tbm-calendar" id="calendar" style="margin:16px 0"></div><form id="tbm-form" class="tbm-form"><input type="hidden" name="id"><input type="hidden" name="meetingDate"><div class="tbm-fixed" id="selected-date">Pilih tanggal meeting</div><label>Topik utama<input name="topic" required maxlength="180" placeholder="Contoh: Prioritas pekerjaan IT hari ini"></label><div class="tbm-agenda tbm-briefing"><div class="tbm-brief-head"><b>✦ Daily Briefing Otomatis</b><span class="tbm-pill">Berbasis data aktual</span></div><div id="briefing">Menganalisis tiket dan tindak lanjut…</div><div id="suggestions" class="tbm-suggestions"></div><button type="button" id="refresh-suggestions">Perbarui briefing</button></div><label>Kendala / evaluasi pekerjaan<input name="issues" maxlength="5000" placeholder="Gangguan, pekerjaan tertunda, atau evaluasi kemarin"></label><label>Rencana pekerjaan hari ini<textarea name="workPlan" maxlength="5000" placeholder="Pekerjaan, PIC, dan prioritas hari ini"></textarea></label><label>Risiko dan aspek keselamatan<textarea name="risks" maxlength="5000" placeholder="Risiko pekerjaan, akses area, kelistrikan, keselamatan kerja, keamanan informasi"></textarea></label><label>Kesimpulan / keputusan meeting<textarea name="summary" maxlength="5000" placeholder="Ringkasan keputusan dan arahan"></textarea></label><label>Tindak lanjut dan PIC<textarea name="actions" maxlength="5000" placeholder="Tugas — PIC — target penyelesaian — status"></textarea></label><div class="tbm-task-box"><h3>Action Plan Meeting</h3><p class="tbm-muted">Catat tugas yang disepakati. Statusnya akan terbawa ke briefing meeting berikutnya sampai selesai.</p><div class="tbm-task-form"><input id="task-title" placeholder="Tugas / tindak lanjut"><input id="task-owner" placeholder="PIC"><input id="task-due" type="date" aria-label="Target selesai"><select id="task-priority"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select><button type="button" id="add-task">Tambah tugas</button></div><div id="task-list"></div></div><label>Peserta hadir (pisahkan dengan koma)<input name="attendees" placeholder="Nama anggota IT yang hadir"></label><div class="tbm-actions"><button class="primary" type="submit">Simpan rekap meeting</button><button type="button" id="reset-form">Kosongkan form</button><button type="button" id="print-report">Cetak / PDF</button></div><p id="form-error" class="tbm-error" role="alert"></p></form></section>
