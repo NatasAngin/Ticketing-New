@@ -1207,3 +1207,17 @@ button{color:#34445f!important}
 .sla-alert.late{color:#983d49!important}
 #problems-panel .problem-ai-disclaimer{color:#79591e!important}
 #toast{color:#1f6848!important}
+
+
+/* SLA chart — stronger, coordinated Pixel Pop palette */
+.sla-chart{background:linear-gradient(135deg,#ffffff,#f5f8ff)!important}
+.donut{border:5px solid #d9d1f2!important;box-shadow:0 0 0 2px #c4d8f4,0 5px 18px #526da51a!important}
+.donut>div{background:#fff!important;border:3px solid #75a9e6!important}
+.donut strong{color:#384b7b!important;text-shadow:none!important}
+.donut small{color:#64738b!important}
+.legend{color:#42536f!important;font-weight:500}
+.legend div{color:#42536f!important}
+.legend div span{color:#42536f!important}
+.legend b{color:#33496f!important;font-weight:750}
+.legend .dot{width:11px;height:11px;border-radius:2px;margin-right:10px;vertical-align:middle}
+.formula{background:#f0f4fc!important;color:#4e607c!important;border-top:2px solid #d8e2f2!important}
