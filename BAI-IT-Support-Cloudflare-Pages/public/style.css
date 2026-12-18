@@ -1221,3 +1221,22 @@ button{color:#34445f!important}
 .legend b{color:#33496f!important;font-weight:750}
 .legend .dot{width:11px;height:11px;border-radius:2px;margin-right:10px;vertical-align:middle}
 .formula{background:#f0f4fc!important;color:#4e607c!important;border-top:2px solid #d8e2f2!important}
+
+
+/* SLA panel typography — larger and easier to scan */
+.charts>.panel:first-child .panel-head h2{font-size:18px!important;font-weight:800!important;color:#243b66!important;letter-spacing:.1px!important}
+.charts>.panel:first-child .panel-head p{font-size:13px!important;font-weight:600!important;color:#455570!important;line-height:1.55!important}
+.charts>.panel:first-child .badge{font-size:11px!important;font-weight:800!important;letter-spacing:1.2px!important;color:#344b75!important;padding:7px 11px!important}
+.charts>.panel:first-child .donut strong{font-size:32px!important;font-weight:850!important;color:#293e70!important;letter-spacing:.2px!important}
+.charts>.panel:first-child .donut small{font-size:12px!important;font-weight:700!important;color:#4c5f7e!important}
+.charts>.panel:first-child .legend{font-size:14px!important;font-weight:650!important;color:#34445f!important;min-width:170px!important}
+.charts>.panel:first-child .legend div{margin:15px 0!important;gap:18px!important;align-items:center!important}
+.charts>.panel:first-child .legend div span{font-size:14px!important;font-weight:650!important;color:#34445f!important}
+.charts>.panel:first-child .legend b{font-size:14px!important;font-weight:850!important;color:#263b63!important}
+.charts>.panel:first-child .legend .dot{width:13px!important;height:13px!important;min-width:13px!important;margin-right:10px!important}
+.charts>.panel:first-child .formula{font-size:12px!important;font-weight:650!important;color:#40536f!important;line-height:1.7!important;padding:15px 20px!important}
+@media(max-width:760px){
+ .charts>.panel:first-child .legend{font-size:13px!important;min-width:0!important}
+ .charts>.panel:first-child .legend div span,.charts>.panel:first-child .legend b{font-size:13px!important}
+ .charts>.panel:first-child .formula{font-size:11px!important}
+}
