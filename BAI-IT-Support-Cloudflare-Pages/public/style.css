@@ -1240,3 +1240,178 @@ button{color:#34445f!important}
  .charts>.panel:first-child .legend div span,.charts>.panel:first-child .legend b{font-size:13px!important}
  .charts>.panel:first-child .formula{font-size:11px!important}
 }
+
+
+/* BAI IT SUPPORT — BRIGHT RETRO PIXEL ARCADE THEME
+   Visual-only layer aligned with IT Asset Management. */
+:root{
+  color-scheme:light;
+  --bai-pixel-ink:#25345f;
+  --bai-pixel-muted:#64728e;
+  --bai-pixel-line:#7c8fc4;
+  --bai-pixel-cyan:#55cfc9;
+  --bai-pixel-yellow:#ffe66d;
+  --bai-pixel-pink:#ff9bc6;
+  --bai-pixel-green:#8df58a;
+}
+html{background:#f4f6ff}
+body{
+  background-color:#f4f6ff!important;
+  background-image:
+    linear-gradient(#dce4ff 1px,transparent 1px),
+    linear-gradient(90deg,#dce4ff 1px,transparent 1px),
+    radial-gradient(ellipse at 85% 8%,#ffd6ec 0,transparent 32%),
+    radial-gradient(ellipse at 15% 40%,#c9f8f1 0,transparent 34%),
+    linear-gradient(135deg,#f8f9ff,#edf3ff 60%,#fff5e9)!important;
+  background-size:8px 8px,8px 8px,auto,auto,auto!important;
+  color:#26364f!important;
+  font-family:"Courier New",ui-monospace,monospace!important;
+}
+aside{
+  background:#25345f!important;
+  border-right:4px solid #7c8fc4!important;
+  box-shadow:8px 0 0 #d7def4!important;
+}
+.brand{color:#fff!important;text-shadow:2px 2px 0 #172448}
+.brand span{color:#fff!important}
+.brand small{color:#ffe66d!important;font-family:"Courier New",monospace!important}
+.workspace{
+  background:#344777!important;border:2px solid #8196ce!important;
+  border-radius:0!important;color:#fff!important;
+  box-shadow:4px 4px 0 #172448!important;
+}
+aside>label{color:#7ff5ed!important;font-family:"Courier New",monospace!important;font-weight:900}
+.nav{
+  color:#e3eaff!important;border:2px solid transparent!important;
+  border-radius:0!important;font-family:"Courier New",monospace!important;
+  font-weight:700!important;transition:transform .12s steps(2,end),background .12s steps(2,end)!important;
+}
+.nav:hover{
+  background:#40558d!important;color:#fff!important;
+  border-color:#7ff5ed!important;transform:translateX(3px);
+  box-shadow:3px 3px 0 #172448!important;
+}
+.nav.active{
+  background:#ffe66d!important;color:#25345f!important;
+  border:2px solid #fff!important;
+  box-shadow:4px 4px 0 #172448,inset 0 0 0 2px #d7a83b!important;
+}
+.sidebottom{color:#fff!important;border-top:2px dashed #7184b7!important}
+.sidebottom small{color:#c5d1f1!important}
+.sidebottom .online{background:#8df58a!important;box-shadow:0 0 0 3px #8df58a35}
+main{background:transparent!important}
+header{
+  background:#fff!important;border-bottom:4px solid #7c8fc4!important;
+  color:#64728e!important;font-family:"Courier New",monospace!important;
+}
+header strong,header .header-right{color:#25345f!important}
+.content{background:transparent!important}
+h1,h2,h3,h4,h5,h6{
+  color:#25345f!important;text-shadow:2px 2px 0 #fff;
+  font-family:"Courier New",monospace!important;
+}
+p,small,label,dt,dd,.muted,.subtle{color:#52627c}
+.panel,.card,.analytics-card,.problem-list-card,.problem-ai-card,
+.sla-chart,.login-card,.login-panel,.chart-card{
+  background:#fff!important;border:3px solid #7184b7!important;
+  border-radius:0!important;box-shadow:5px 5px 0 #c5cfea,inset 0 0 0 2px #edf1ff!important;
+}
+.panel-head,.panel-header{border-color:#dce4f5!important}
+.panel-head h2,.panel h2,.card h3{color:#25345f!important}
+.metric,.metrics article,.kpi-card,.stat-card{
+  background:#fff!important;border:3px solid #7184b7!important;
+  border-radius:0!important;box-shadow:5px 5px 0 #c5cfea!important;
+}
+.metrics article:hover,.metric:hover,.kpi-card:hover,.stat-card:hover{
+  transform:translate(-2px,-2px);border-color:#55cfc9!important;
+  box-shadow:7px 7px 0 #b7c4e8!important;
+}
+.metrics strong,.metric strong,.kpi-card strong,.stat-card strong{
+  color:#ed7b35!important;text-shadow:2px 2px 0 #ffe7b8!important;
+  font-family:"Courier New",monospace!important;
+}
+.metrics span,.metrics small{color:#64728e!important}
+button,.button,.secondary,.text-link,.table-action,.icon-btn{
+  border:2px solid #7c8fc4!important;border-radius:0!important;
+  box-shadow:3px 3px 0 #c5cfea!important;
+  font-family:"Courier New",monospace!important;font-weight:700!important;
+  transition:transform .12s steps(2,end),box-shadow .12s steps(2,end),background .12s steps(2,end)!important;
+}
+button:hover,.button:hover,.secondary:hover,.table-action:hover,.icon-btn:hover{
+  transform:translate(-1px,-1px);box-shadow:5px 5px 0 #c5cfea!important;
+}
+button.primary,.primary,#login-button,#recovery-submit{
+  background:#8df58a!important;color:#20304d!important;
+  border:3px solid #fff!important;border-radius:0!important;
+  box-shadow:4px 4px 0 #9bb0d8!important;font-weight:900!important;
+}
+button.primary:hover,.primary:hover,#login-button:hover,#recovery-submit:hover{
+  background:#ffe66d!important;color:#20304d!important;
+}
+input,select,textarea,
+.filters input,.filters select,.form-grid input,.form-grid select,.form-grid textarea{
+  background:#fff!important;color:#25345f!important;
+  border:2px solid #8a9ac7!important;border-radius:0!important;
+  font-family:"Courier New",monospace!important;
+}
+input::placeholder,textarea::placeholder{color:#8995b3!important;opacity:1}
+input:focus,select:focus,textarea:focus{
+  outline:2px solid #55cfc9!important;border-color:#55cfc9!important;
+  box-shadow:3px 3px 0 #c5cfea!important;
+}
+table{border-collapse:separate!important;border-spacing:0!important}
+th{
+  background:#e8edff!important;color:#42588b!important;
+  border-bottom:3px solid #aab8dc!important;
+  font-family:"Courier New",monospace!important;
+}
+td{color:#344260!important;border-bottom:1px dashed #d5def0!important}
+td small{color:#74809b!important}
+.badge,.count,.status{
+  border-radius:0!important;border:1px solid #8a9ac7!important;
+}
+.badge,.count{background:#e8edff!important;color:#40577f!important}
+.status{background:#e1fae2!important;color:#287a3e!important;border-color:#8bdc91!important}
+.status.assigned{background:#e2edff!important;color:#355eac!important;border-color:#8db0f7!important}
+.status.late,.status.damaged,.status.critical{background:#ffe2ef!important;color:#b33e78!important;border-color:#ff9bc6!important}
+dialog{
+  background:#fff!important;color:#25345f!important;
+  border:3px solid #7184b7!important;border-radius:0!important;
+  box-shadow:8px 8px 0 #9aaad0!important;
+}
+dialog::backdrop{background:#35496b66!important;backdrop-filter:blur(2px)}
+dialog h2,dialog h3{color:#25345f!important}
+form label{color:#344260!important}
+.error{color:#b33e55!important}
+#toast{
+  background:#25345f!important;color:#fff!important;
+  border:2px solid #55cfc9!important;border-radius:0!important;
+  box-shadow:4px 4px 0 #9aaad0!important;
+  font-family:"Courier New",monospace!important;
+}
+#login-screen{
+  background:
+    linear-gradient(#dce4ff 1px,transparent 1px),
+    linear-gradient(90deg,#dce4ff 1px,transparent 1px),
+    radial-gradient(ellipse at 80% 15%,#ffd6ec,transparent 36%),
+    radial-gradient(ellipse at 15% 80%,#c9f8f1,transparent 35%),
+    #f4f6ff!important;
+  background-size:8px 8px,8px 8px,auto,auto,auto!important;
+}
+.login-card{
+  border:4px solid #7184b7!important;
+  box-shadow:8px 8px 0 #c5cfea!important;
+}
+.login-card h1{color:#25345f!important}
+#bai-switch-gate .bai-lamp-switch{
+  border:3px solid #7c8fc4!important;border-radius:0!important;
+  box-shadow:4px 4px 0 #c5cfea!important;
+}
+@media(max-width:760px){
+  aside{background:#25345f!important;border-bottom:4px solid #7c8fc4!important;box-shadow:0 4px 0 #d7def4!important}
+  header{background:#fff!important}
+  .content{background:transparent!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{transition:none!important;animation:none!important}
+}
