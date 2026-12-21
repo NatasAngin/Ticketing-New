@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS asset_history (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_asset_history_asset ON asset_history(asset_id,created_at);
+INSERT OR IGNORE INTO asset_locations(id,name,site) VALUES ('loc-mempawah','Plant / Mempawah','Mempawah, Kalimantan Barat'),('loc-jakarta','Head Office / Jakarta','Jakarta');
 INSERT OR IGNORE INTO asset_categories(id,name,code) VALUES
  ('cat-laptop','Laptop','LTP'),('cat-desktop','Desktop / PC','PC'),
  ('cat-monitor','Monitor','MON'),('cat-printer','Printer / Scanner','PRN'),
