@@ -33,6 +33,7 @@ jobs:
           node --check public/app.js
           node --check public/auth.js
           node --check public/discussion.js
+          node --check public/asset-management.js
 
       - name: Validate Worker entry point
         run: node --check src/worker.js
