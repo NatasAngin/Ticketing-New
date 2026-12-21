@@ -207,3 +207,33 @@ dialog{background:#fff;color:#25345f;border-color:#7184b7;box-shadow:8px 8px 0 #
 .form-grid label{color:#344260}
 #toast{background:#25345f;color:#fff;border-color:#55cfc9;box-shadow:4px 4px 0 #9aaad0}
 @media(max-width:720px){.sidebar{background:#25345f;border-color:#7c8fc4}.brand{color:#fff}header{background:#fff}}
+
+
+/* Clear dashboard return action in asset management sidebar */
+.side-bottom a.dashboard-return{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  width:100%!important;
+  min-height:42px!important;
+  margin-top:14px!important;
+  padding:10px 12px!important;
+  border:2px solid #42e8f5!important;
+  border-radius:0!important;
+  background:#ffe66d!important;
+  color:#172448!important;
+  font-family:"Courier New",monospace!important;
+  font-size:12px!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+  text-align:center!important;
+  text-decoration:none!important;
+  box-shadow:4px 4px 0 #080f25!important;
+  transition:transform .15s ease,box-shadow .15s ease!important;
+}
+.side-bottom a.dashboard-return:hover{
+  color:#172448!important;
+  transform:translate(-1px,-1px)!important;
+  box-shadow:5px 5px 0 #080f25!important;
+}
