@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS asset_returns (
   accessories_returned TEXT NOT NULL DEFAULT '',
   notes TEXT NOT NULL DEFAULT '',
   received_by TEXT NOT NULL DEFAULT '',
+  acknowledged_by TEXT NOT NULL DEFAULT '',
   created_by TEXT REFERENCES users(id),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
