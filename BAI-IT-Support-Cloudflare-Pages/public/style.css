@@ -1415,3 +1415,8 @@ form label{color:#344260!important}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{transition:none!important;animation:none!important}
 }
+
+
+/* BRAND CONTRAST FIX — IT Support label */
+aside .brand > span{color:#ffe66d!important;text-shadow:2px 2px 0 #172448!important;font-weight:900!important;letter-spacing:.5px!important}
+aside .brand > span small{display:block;color:#bffcf4!important;text-shadow:1px 1px 0 #172448!important;font-weight:800!important;letter-spacing:1px!important}
