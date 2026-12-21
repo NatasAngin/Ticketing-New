@@ -35,7 +35,7 @@
 <section class="view hidden" id="view-reports"><div class="panel"><div class="panel-head"><div><h2>Asset Reports</h2><p>Ringkasan inventaris yang dapat diekspor.</p></div><button class="secondary" id="export-assets">↓ Export CSV</button></div><div id="report-summary"></div></div></section>
 </div></main></div>
 <dialog id="asset-dialog"><form id="asset-form"><div class="modal-head"><div><h2 id="asset-form-title">Register Asset</h2><p>Identitas dan penempatan perangkat IT.</p></div><button type="button" class="icon-btn" data-close="asset-dialog">×</button></div><input type="hidden" name="id"><div class="form-grid">
-<label>Asset ID *<input name="assetCode" required maxlength="50" placeholder="BAI-IT-LTP-0001"></label>
+<label>Asset ID *<input name="assetCode" readonly maxlength="50" placeholder="Dibuat otomatis berdasarkan kategori"><small class="muted">Kode dan nomor urut dibuat otomatis oleh sistem.</small></label>
 <label>Kategori *<select name="categoryId" id="asset-category" required></select></label>
 <label>Nama perangkat *<input name="assetName" required maxlength="120" placeholder="Laptop Lenovo ThinkPad"></label>
 <label>Brand<input name="brand" maxlength="80"></label>
@@ -43,7 +43,7 @@
 <label>Serial Number<input name="serialNumber" maxlength="120"></label>
 <label>Spesifikasi<textarea name="specification" rows="2"></textarea></label>
 <label>Tanggal perolehan<input name="acquisitionDate" type="date"></label>
-<label>Nilai perolehan (Rp)<input name="acquisitionValue" type="number" min="0" step="1"></label>
+
 <label>Lokasi<select name="locationId" id="asset-location"><option value="">Belum ditentukan</option></select></label>
 <label>Status<select name="status"><option>Available</option><option>Assigned</option><option>Maintenance</option><option>Damaged</option><option>Lost</option><option>Returned</option><option>Retired</option></select></label>
 <label>Kondisi<select name="condition"><option>New</option><option selected>Good</option><option>Fair</option><option>Damaged</option></select></label>

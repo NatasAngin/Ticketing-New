@@ -101,23 +101,26 @@ async function api(r,env){
    return json({ok:true,items:q.results||[]});
   }
   if(p==="/api/assets/items"&&m==="POST"){
-   const d=await body(r),assetCode=clean(d?.assetCode,50),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20)||"Available",condition=clean(d?.condition,20)||"Good";
-   if(!assetCode||!assetName||!categoryId)return json({ok:false,error:"Asset ID, kategori, dan nama perangkat wajib diisi."},400);
+   const d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20)||"Available",condition=clean(d?.condition,20)||"Good";
+   if(!assetName||!categoryId)return json({ok:false,error:"Kategori dan nama perangkat wajib diisi."},400);
    if(!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Status, kondisi, atau tanggal aset tidak valid."},400);
-   const cat=await env.DB.prepare("SELECT id FROM asset_categories WHERE id=?").bind(categoryId).first();if(!cat)return json({ok:false,error:"Kategori aset tidak ditemukan."},400);
-   const id=crypto.randomUUID();
-   try{await env.DB.prepare("INSERT INTO asset_items(id,asset_code,category_id,asset_name,brand,model,serial_number,specification,acquisition_date,acquisition_value,location_id,status,condition,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,assetCode,categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120)||null,clean(d.specification,2000),d.acquisitionDate||null,d.acquisitionValue===null?null:Number(d.acquisitionValue)||null,d.locationId||null,status,condition,clean(d.notes,2000),current.id).run()}
-   catch(e){return json({ok:false,error:"Aset gagal disimpan. Pastikan Asset ID dan Serial Number tidak duplikat."},409)}
+   const cat=await env.DB.prepare("SELECT id,code FROM asset_categories WHERE id=?").bind(categoryId).first();if(!cat)return json({ok:false,error:"Kategori aset tidak ditemukan."},400);
+   let sequence;
+   try{sequence=await env.DB.prepare("INSERT INTO asset_code_sequences(category_id,prefix,last_number) VALUES(?,?,1) ON CONFLICT(category_id) DO UPDATE SET last_number=last_number+1 RETURNING prefix,last_number").bind(categoryId,cat.code).first()}
+   catch(e){console.error("Asset code sequence failed:",e);return json({ok:false,error:"Penomoran aset otomatis belum siap. Periksa migrasi database."},500)}
+   const assetCode="BAI-IT-"+sequence.prefix+"-"+String(sequence.last_number).padStart(4,"0"),id=crypto.randomUUID();
+   try{await env.DB.prepare("INSERT INTO asset_items(id,asset_code,category_id,asset_name,brand,model,serial_number,specification,acquisition_date,acquisition_value,location_id,status,condition,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,assetCode,categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120)||null,clean(d.specification,2000),d.acquisitionDate||null,null,d.locationId||null,status,condition,clean(d.notes,2000),current.id).run()}
+   catch(e){return json({ok:false,error:"Aset gagal disimpan. Periksa Serial Number agar tidak duplikat."},409)}
    await env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),id,current.id,"Asset registered",JSON.stringify({assetCode})).run();
-   await audit(env,current.id,"create","asset",id,{assetCode});return json({ok:true,id},201);
+   await audit(env,current.id,"create","asset",id,{assetCode});return json({ok:true,id,assetCode},201);
   }
   const itemMatch=p.match(/^\/api\/assets\/items\/([a-f0-9-]+)$/i);
   if(itemMatch&&m==="PUT"){
-   const id=itemMatch[1],d=await body(r),assetCode=clean(d?.assetCode,50),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20),condition=clean(d?.condition,20);
-   if(!assetCode||!assetName||!categoryId||!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Data aset tidak valid."},400);
-   const existing=await env.DB.prepare("SELECT id,status,employee_id FROM asset_items WHERE id=?").bind(id).first();if(!existing)return json({ok:false,error:"Aset tidak ditemukan."},404);
-   if(existing.status==="Assigned"&&status!=="Assigned")return json({ok:false,error:"Gunakan proses Asset Return untuk mengubah status aset yang sedang digunakan."},409);
-   try{await env.DB.prepare("UPDATE asset_items SET asset_code=?,category_id=?,asset_name=?,brand=?,model=?,serial_number=?,specification=?,acquisition_date=?,acquisition_value=?,location_id=?,status=?,condition=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(assetCode,categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120)||null,clean(d.specification,2000),d.acquisitionDate||null,d.acquisitionValue===null?null:Number(d.acquisitionValue)||null,d.locationId||null,status,condition,clean(d.notes,2000),id).run()}
+   const id=itemMatch[1],d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20),condition=clean(d?.condition,20);
+   if(!assetName||!categoryId||!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Data aset tidak valid."},400);
+   const existing=await env.DB.prepare("SELECT id,status,employee_id,asset_code,category_id FROM asset_items WHERE id=?").bind(id).first();if(!existing)return json({ok:false,error:"Aset tidak ditemukan."},404);
+   if(existing.status==="Assigned"&&status!=="Assigned")return json({ok:false,error:"Gunakan proses Asset Return untuk mengubah status aset yang sedang digunakan."},409);if(categoryId!==existing.category_id)return json({ok:false,error:"Kategori aset tidak dapat diubah setelah Asset ID diterbitkan."},409);
+   try{await env.DB.prepare("UPDATE asset_items SET category_id=?,asset_name=?,brand=?,model=?,serial_number=?,specification=?,acquisition_date=?,location_id=?,status=?,condition=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120)||null,clean(d.specification,2000),d.acquisitionDate||null,d.locationId||null,status,condition,clean(d.notes,2000),id).run()}
    catch(e){return json({ok:false,error:"Perubahan gagal. Periksa Asset ID dan Serial Number agar tidak duplikat."},409)}
    await env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),id,current.id,"Asset updated",JSON.stringify({status,condition})).run();await audit(env,current.id,"update","asset",id,{status,condition});return json({ok:true});
   }
