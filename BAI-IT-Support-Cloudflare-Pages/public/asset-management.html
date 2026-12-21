@@ -35,7 +35,7 @@
 <section class="view hidden" id="view-reports"><div class="panel"><div class="panel-head"><div><h2>Asset Reports</h2><p>Ringkasan inventaris yang dapat diekspor.</p></div><button class="secondary" id="export-assets">↓ Export CSV</button></div><div id="report-summary"></div></div></section>
 </div></main></div>
 <dialog id="asset-dialog"><form id="asset-form"><div class="modal-head"><div><h2 id="asset-form-title">Register Asset</h2><p>Identitas dan penempatan perangkat IT.</p></div><button type="button" class="icon-btn" data-close="asset-dialog">×</button></div><input type="hidden" name="id"><div class="form-grid">
-<label>Asset ID *<input name="assetCode" required maxlength="50" placeholder="BAI-IT-LTP-0001"></label>
+<label>Asset ID *<input name="assetCode" readonly maxlength="50" placeholder="Dibuat otomatis berdasarkan kategori"><small class="muted">Kode dan nomor urut dibuat otomatis oleh sistem.</small></label>
 <label>Kategori *<select name="categoryId" id="asset-category" required></select></label>
 <label>Nama perangkat *<input name="assetName" required maxlength="120" placeholder="Laptop Lenovo ThinkPad"></label>
 <label>Brand<input name="brand" maxlength="80"></label>
