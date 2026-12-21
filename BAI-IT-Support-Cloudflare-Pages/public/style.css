@@ -1420,3 +1420,10 @@ form label{color:#344260!important}
 /* BRAND CONTRAST FIX — IT Support label */
 aside .brand > span{color:#ffe66d!important;text-shadow:2px 2px 0 #172448!important;font-weight:900!important;letter-spacing:.5px!important}
 aside .brand > span small{display:block;color:#bffcf4!important;text-shadow:1px 1px 0 #172448!important;font-weight:800!important;letter-spacing:1px!important}
+
+
+/* FINAL BRAND TEXT VISIBILITY OVERRIDE */
+body aside a.brand > span,
+body aside a.brand > span:first-of-type,
+body aside a.brand > span:last-child{color:#fff36b!important;-webkit-text-fill-color:#fff36b!important;text-shadow:2px 2px 0 #172448, -1px -1px 0 #172448!important;font-size:21px!important;font-weight:900!important;opacity:1!important;visibility:visible!important}
+body aside a.brand > span > small{color:#aefcf3!important;-webkit-text-fill-color:#aefcf3!important;text-shadow:1px 1px 0 #172448!important;opacity:1!important}
