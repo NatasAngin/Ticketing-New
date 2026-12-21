@@ -36,9 +36,22 @@ $('#export').onclick=()=>{if(!isAdmin())return;let rows=[['ID','Judul','Nama Pel
 function normalizePic(name){return String(name??'').trim().replace(/\s+/g,' ')}
 function canonicalPic(name){const clean=normalizePic(name),key=clean.toLocaleLowerCase('id-ID');return ['rizwan syaifullah','rizwan syaifulah'].includes(key)?'Rizwan Syaifullah':clean}
 function syncPics(){const seen=new Set();pics=[...pics,...tickets.map(t=>t.pic)].filter(p=>typeof p==='string'&&p.trim()).map(canonicalPic).filter(p=>{const key=p.toLocaleLowerCase('id-ID');if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>a.localeCompare(b,'id-ID'))}
-function renderPics(){syncPics();if(!isAdmin()){$('#pic-rows').innerHTML='';return}$('#pic-count').textContent=pics.length+' PIC';$('#pic-rows').innerHTML=pics.map(p=>{const assigned=tickets.filter(t=>canonicalPic(t.pic)===p);return '<tr><td><strong>'+esc(p)+'</strong></td><td>'+assigned.length+'</td><td>'+assigned.filter(isActiveTicket).length+'</td></tr>'}).join('')||'<tr><td colspan="3" class="empty">Belum ada PIC.</td></tr>'}
+function renderPics(){
+ syncPics();
+ if(!isAdmin()){$('#pic-rows').innerHTML='';$('#pic-period-rows').innerHTML='';return}
+ $('#pic-count').textContent=pics.length+' PIC';
+ $('#pic-rows').innerHTML=pics.map(p=>{const assigned=tickets.filter(t=>canonicalPic(t.pic)===p);return '<tr><td><strong>'+esc(p)+'</strong></td><td>'+assigned.length+'</td><td>'+assigned.filter(isActiveTicket).length+'</td></tr>'}).join('')||'<tr><td colspan="3" class="empty">Belum ada PIC.</td></tr>';
+ const mode=$('#pic-period-grouping')?.value||'month',periodTickets=selected(),buckets=new Map();
+ periodTickets.forEach(t=>{
+  const info=ticketGroupingInfo(t,mode),pic=canonicalPic(t.pic)||'Belum ditugaskan',key=info.key+'|'+pic;
+  if(!buckets.has(key))buckets.set(key,{periodKey:info.key,periodLabel:info.label,pic,all:[],active:0,done:0,rejected:0});
+  const row=buckets.get(key);row.all.push(t);if(isActiveTicket(t))row.active++;if(t.status==='Selesai')row.done++;if(t.status==='Ditolak')row.rejected++;
+ });
+ const rows=[...buckets.values()].sort((a,b)=>b.periodKey.localeCompare(a.periodKey)||a.pic.localeCompare(b.pic,'id'));
+ $('#pic-period-rows').innerHTML=rows.map(row=>'<tr><td><strong>'+esc(row.periodLabel||'Semua periode')+'</strong></td><td>'+esc(row.pic)+'</td><td><strong>'+row.all.length+'</strong></td><td>'+row.active+'</td><td>'+row.done+'</td><td>'+row.rejected+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">Belum ada tiket pada periode ini.</td></tr>';
+}
 $('#pic-form').onsubmit=e=>{e.preventDefault();if(!isAdmin())return;syncPics();const name=normalizePic($('#pic-name').value);$('#pic-error').textContent='';if(!name){$('#pic-error').textContent='Nama PIC wajib diisi.';return}if(pics.some(p=>p.toLocaleLowerCase('id-ID')===name.toLocaleLowerCase('id-ID'))){$('#pic-error').textContent='Nama PIC sudah ada dalam daftar.';return}pics.push(name);if(!save()){pics.pop();return}$('#pic-name').value='';renderPics();toast('PIC berhasil ditambahkan dan tersedia pada dropdown tiket')};
-syncPics();save();renderPics();
+$('#pic-period-grouping').addEventListener('change',renderPics);syncPics();save();renderPics();
 
 function syncTicketSla(){const f=$('#form');f.elements.sla.value=SLA_BY_PRIORITY[f.elements.priority.value]||''}
 $('#form').elements.priority.addEventListener('change',syncTicketSla);
