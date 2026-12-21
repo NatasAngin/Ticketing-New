@@ -1427,3 +1427,44 @@ body aside a.brand > span,
 body aside a.brand > span:first-of-type,
 body aside a.brand > span:last-child{color:#fff36b!important;-webkit-text-fill-color:#fff36b!important;text-shadow:2px 2px 0 #172448, -1px -1px 0 #172448!important;font-size:21px!important;font-weight:900!important;opacity:1!important;visibility:visible!important}
 body aside a.brand > span > small{color:#aefcf3!important;-webkit-text-fill-color:#aefcf3!important;text-shadow:1px 1px 0 #172448!important;opacity:1!important}
+
+
+/* BRAND LAYOUT FIX — keep the full IT Support label visible */
+aside a.brand{
+  display:flex!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  align-items:center!important;
+  gap:9px!important;
+  overflow:visible!important;
+}
+aside a.brand .brand-logo{
+  width:64px!important;
+  max-width:64px!important;
+  height:46px!important;
+  flex:0 0 64px!important;
+  object-fit:contain!important;
+}
+aside a.brand > span{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+  font-size:18px!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  overflow-wrap:normal!important;
+}
+aside a.brand > span > small{
+  display:block!important;
+  max-width:100%!important;
+  margin-top:4px!important;
+  font-size:7px!important;
+  line-height:1.35!important;
+  letter-spacing:.35px!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+}
