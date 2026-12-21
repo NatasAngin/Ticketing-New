@@ -1544,3 +1544,9 @@ aside a.brand > span > small{
 .ticket-period-heading td span{font-size:11px;font-weight:750;letter-spacing:.25px;color:var(--nx-cyan,#42e8f5)}
 .ticket-period-heading td b{float:right;font-size:10px;color:var(--nx-muted,#8ea4c2);font-weight:600}
 @media(max-width:760px){#ticket-grouping{flex:1;min-width:125px}}
+
+/* Per-PIC ticket period summary */
+#pic-period-grouping{min-width:140px;max-width:190px}
+#pic-period-rows td{vertical-align:middle}
+#pic-period-rows td strong{font-weight:800}
+@media(max-width:680px){#pic-period-grouping{width:100%;max-width:none}}
