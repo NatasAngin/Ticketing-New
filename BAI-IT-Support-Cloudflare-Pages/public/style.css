@@ -1537,3 +1537,10 @@ aside a.brand > span > small{
   aside a.brand > span{font-size:15px!important;max-width:none!important}
   aside a.brand > span > small{display:block!important;font-size:6px!important}
 }
+
+/* Ticket time grouping */
+#ticket-grouping{font-size:11px;min-width:145px;max-width:175px}
+.ticket-period-heading td{padding:12px 22px;background:linear-gradient(90deg,rgba(66,232,245,.13),rgba(167,121,255,.08));border-top:1px solid rgba(66,232,245,.25);border-bottom:1px solid rgba(66,232,245,.16);white-space:normal}
+.ticket-period-heading td span{font-size:11px;font-weight:750;letter-spacing:.25px;color:var(--nx-cyan,#42e8f5)}
+.ticket-period-heading td b{float:right;font-size:10px;color:var(--nx-muted,#8ea4c2);font-weight:600}
+@media(max-width:760px){#ticket-grouping{flex:1;min-width:125px}}
