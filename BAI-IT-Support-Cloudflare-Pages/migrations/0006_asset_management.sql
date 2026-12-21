@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS asset_items (
   asset_name TEXT NOT NULL,
   brand TEXT NOT NULL DEFAULT '',
   model TEXT NOT NULL DEFAULT '',
-  serial_number TEXT NOT NULL DEFAULT '' UNIQUE COLLATE NOCASE,
+  serial_number TEXT DEFAULT NULL UNIQUE COLLATE NOCASE,
   specification TEXT NOT NULL DEFAULT '',
   acquisition_date TEXT,
   acquisition_value REAL,
