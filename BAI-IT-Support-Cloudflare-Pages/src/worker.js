@@ -72,6 +72,95 @@ async function api(r,env){
  if(p==="/api/auth/me"&&m==="GET"){const a=await session(r,env);return a?json({ok:true,user:{...a,role:roleOut(a.role)}}):json({ok:false,error:"Sesi tidak ditemukan atau telah berakhir."},401)}
  if(p==="/api/auth/logout"&&m==="POST"){const t=getCookie(r);if(t)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await digest(t)).run();return json({ok:true},200,{"set-cookie":cookie("",0)})}
  const current=await session(r,env);
+
+ if(p.startsWith("/api/assets/")){
+  if(!current)return json({ok:false,error:"Login diperlukan untuk mengakses Asset Management."},401);
+  const clean=(v,n=240)=>String(v??"").trim().slice(0,n);
+  const validDate=v=>!v||/^\\d{4}-\\d{2}-\\d{2}$/.test(v);
+  if(p==="/api/assets/meta"&&m==="GET"){
+   const [c,l]=await Promise.all([env.DB.prepare("SELECT id,name,code FROM asset_categories ORDER BY name").all(),env.DB.prepare("SELECT id,name,site FROM asset_locations ORDER BY name").all()]);
+   return json({ok:true,categories:c.results||[],locations:l.results||[]});
+  }
+  if(p==="/api/assets/summary"&&m==="GET"){
+   const [total,available,assigned,maintenance,damaged,lost,retired,categories,recent]=await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Available'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Assigned'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Maintenance'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Damaged'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Lost'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Retired'").first(),
+    env.DB.prepare("SELECT c.name,COUNT(a.id) AS total FROM asset_categories c LEFT JOIN asset_items a ON a.category_id=c.id GROUP BY c.id ORDER BY total DESC,c.name").all(),
+    env.DB.prepare("SELECT h.event_type,h.created_at,a.asset_code,a.asset_name FROM asset_history h JOIN asset_items a ON a.id=h.asset_id ORDER BY h.created_at DESC LIMIT 8").all()
+   ]);
+   return json({ok:true,total:total.n,available:available.n,assigned:assigned.n,maintenance:maintenance.n,damaged:damaged.n,lost:lost.n,retired:retired.n,categories:categories.results||[],recent:recent.results||[]});
+  }
+  if(p==="/api/assets/items"&&m==="GET"){
+   const q=await env.DB.prepare("SELECT a.*,c.name AS category_name,l.name AS location_name,e.full_name AS employee_name,e.employee_no,e.department,e.position FROM asset_items a JOIN asset_categories c ON c.id=a.category_id LEFT JOIN asset_locations l ON l.id=a.location_id LEFT JOIN asset_employees e ON e.id=a.employee_id ORDER BY a.created_at DESC").all();
+   return json({ok:true,items:q.results||[]});
+  }
+  if(p==="/api/assets/items"&&m==="POST"){
+   const d=await body(r),assetCode=clean(d?.assetCode,50),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20)||"Available",condition=clean(d?.condition,20)||"Good";
+   if(!assetCode||!assetName||!categoryId)return json({ok:false,error:"Asset ID, kategori, dan nama perangkat wajib diisi."},400);
+   if(!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Status, kondisi, atau tanggal aset tidak valid."},400);
+   const cat=await env.DB.prepare("SELECT id FROM asset_categories WHERE id=?").bind(categoryId).first();if(!cat)return json({ok:false,error:"Kategori aset tidak ditemukan."},400);
+   const id=crypto.randomUUID();
+   try{await env.DB.prepare("INSERT INTO asset_items(id,asset_code,category_id,asset_name,brand,model,serial_number,specification,acquisition_date,acquisition_value,location_id,status,condition,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,assetCode,categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120),clean(d.specification,2000),d.acquisitionDate||null,d.acquisitionValue===null?null:Number(d.acquisitionValue)||null,d.locationId||null,status,condition,clean(d.notes,2000),current.id).run()}
+   catch(e){return json({ok:false,error:"Aset gagal disimpan. Pastikan Asset ID dan Serial Number tidak duplikat."},409)}
+   await env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),id,current.id,"Asset registered",JSON.stringify({assetCode})).run();
+   await audit(env,current.id,"create","asset",id,{assetCode});return json({ok:true,id},201);
+  }
+  const itemMatch=p.match(/^\\/api\\/assets\\/items\\/([a-f0-9-]+)$/i);
+  if(itemMatch&&m==="PUT"){
+   const id=itemMatch[1],d=await body(r),assetCode=clean(d?.assetCode,50),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20),condition=clean(d?.condition,20);
+   if(!assetCode||!assetName||!categoryId||!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Data aset tidak valid."},400);
+   const existing=await env.DB.prepare("SELECT id,status,employee_id FROM asset_items WHERE id=?").bind(id).first();if(!existing)return json({ok:false,error:"Aset tidak ditemukan."},404);
+   if(existing.status==="Assigned"&&status!=="Assigned")return json({ok:false,error:"Gunakan proses Asset Return untuk mengubah status aset yang sedang digunakan."},409);
+   try{await env.DB.prepare("UPDATE asset_items SET asset_code=?,category_id=?,asset_name=?,brand=?,model=?,serial_number=?,specification=?,acquisition_date=?,acquisition_value=?,location_id=?,status=?,condition=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(assetCode,categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120),clean(d.specification,2000),d.acquisitionDate||null,d.acquisitionValue===null?null:Number(d.acquisitionValue)||null,d.locationId||null,status,condition,clean(d.notes,2000),id).run()}
+   catch(e){return json({ok:false,error:"Perubahan gagal. Periksa Asset ID dan Serial Number agar tidak duplikat."},409)}
+   await env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),id,current.id,"Asset updated",JSON.stringify({status,condition})).run();await audit(env,current.id,"update","asset",id,{status,condition});return json({ok:true});
+  }
+  if(p==="/api/assets/employees"&&m==="GET"){
+   const q=await env.DB.prepare("SELECT e.*,l.name AS location_name FROM asset_employees e LEFT JOIN asset_locations l ON l.id=e.location_id ORDER BY e.full_name COLLATE NOCASE").all();return json({ok:true,employees:q.results||[]});
+  }
+  if(p==="/api/assets/employees"&&m==="POST"){
+   const d=await body(r),employeeNo=clean(d?.employeeNo,50),fullName=clean(d?.fullName,120);
+   if(!employeeNo||!fullName)return json({ok:false,error:"NIK dan nama lengkap wajib diisi."},400);
+   const id=crypto.randomUUID();try{await env.DB.prepare("INSERT INTO asset_employees(id,employee_no,full_name,position,department,email,location_id) VALUES(?,?,?,?,?,?,?)").bind(id,employeeNo,fullName,clean(d.position,120),clean(d.department,120),clean(d.email,160),d.locationId||null).run()}catch(e){return json({ok:false,error:"Karyawan gagal disimpan. NIK mungkin sudah terdaftar."},409)}
+   await audit(env,current.id,"create","asset_employee",id,{employeeNo});return json({ok:true,id},201);
+  }
+  if(p==="/api/assets/handovers"&&m==="GET"){
+   const q=await env.DB.prepare("SELECT h.*,e.full_name AS employee_name,e.employee_no FROM asset_handovers h JOIN asset_employees e ON e.id=h.employee_id ORDER BY h.created_at DESC LIMIT 300").all();
+   const handovers=[];for(const h of q.results||[]){const z=await env.DB.prepare("SELECT i.accessories,i.condition_at_handover,a.id AS asset_id,a.asset_code,a.asset_name,a.model,a.serial_number FROM asset_handover_items i JOIN asset_items a ON a.id=i.asset_id WHERE i.handover_id=?").bind(h.id).all();handovers.push({...h,items:z.results||[],assets:(z.results||[]).map(a=>a.asset_code).join(", ")})}
+   return json({ok:true,handovers});
+  }
+  if(p==="/api/assets/handovers"&&m==="POST"){
+   const d=await body(r),employeeId=clean(d?.employeeId,80),assetId=clean(d?.assetId,80),referenceType=clean(d?.referenceType,20),handoverDate=clean(d?.handoverDate,10);
+   if(!employeeId||!assetId||!["Renewal","Additional","New MS","Project"].includes(referenceType)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(handoverDate)||!clean(d.handedOverBy,120))return json({ok:false,error:"Lengkapi penerima, aset, reference, tanggal, dan pihak penyerah."},400);
+   const employee=await env.DB.prepare("SELECT id FROM asset_employees WHERE id=? AND is_active=1").bind(employeeId).first();const asset=await env.DB.prepare("SELECT id,status,asset_code FROM asset_items WHERE id=?").bind(assetId).first();
+   if(!employee||!asset)return json({ok:false,error:"Karyawan atau aset tidak ditemukan."},404);if(!["Available","Returned"].includes(asset.status))return json({ok:false,error:"Aset tidak tersedia untuk serah terima."},409);
+   const day=handoverDate.replaceAll("-","");const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM asset_handovers WHERE handover_date=?").bind(handoverDate).first();const handoverNo="BAI-BAST-"+day+"-"+String((count.n||0)+1).padStart(3,"0"),id=crypto.randomUUID(),itemId=crypto.randomUUID();
+   try{await env.DB.batch([
+    env.DB.prepare("INSERT INTO asset_handovers(id,handover_no,reference_type,employee_id,handed_over_by,acknowledged_by,handover_date,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,handoverNo,referenceType,employeeId,clean(d.handedOverBy,120),clean(d.acknowledgedBy,120),handoverDate,clean(d.notes,2000),current.id),
+    env.DB.prepare("INSERT INTO asset_handover_items(id,handover_id,asset_id,accessories,condition_at_handover) VALUES(?,?,?,?,?)").bind(itemId,id,assetId,clean(d.accessories,1000),"Good"),
+    env.DB.prepare("UPDATE asset_items SET status='Assigned',employee_id=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('Available','Returned')").bind(employeeId,assetId),
+    env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset handed over",JSON.stringify({handoverNo,employeeId}))
+   ])}catch(e){return json({ok:false,error:"Transaksi serah terima gagal disimpan. Muat ulang data dan coba kembali."},409)}
+   await audit(env,current.id,"create","asset_handover",id,{handoverNo,assetCode:asset.asset_code});return json({ok:true,id,handoverNo},201);
+  }
+  if(p==="/api/assets/returns"&&m==="POST"){
+   const d=await body(r),assetId=clean(d?.assetId,80),condition=clean(d?.condition,20),returnDate=clean(d?.returnDate,10);
+   if(!assetId||!["New","Good","Fair","Damaged"].includes(condition)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(returnDate))return json({ok:false,error:"Data pengembalian tidak valid."},400);
+   const asset=await env.DB.prepare("SELECT id,employee_id,status FROM asset_items WHERE id=?").bind(assetId).first();if(!asset||asset.status!=="Assigned")return json({ok:false,error:"Aset tidak sedang berstatus Assigned."},409);
+   const returnId=crypto.randomUUID();await env.DB.batch([
+    env.DB.prepare("INSERT INTO asset_returns(id,asset_id,employee_id,return_date,condition_on_return,notes,received_by,created_by) VALUES(?,?,?,?,?,?,?,?)").bind(returnId,assetId,asset.employee_id,returnDate,condition,clean(d.notes,1000),current.name||current.username,current.id),
+    env.DB.prepare("UPDATE asset_items SET status=?,condition=?,employee_id=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(condition==="Damaged"?"Damaged":"Returned",condition,assetId),
+    env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset returned",JSON.stringify({condition,notes:clean(d.notes,1000)}))
+   ]);await audit(env,current.id,"return","asset",assetId,{condition});return json({ok:true,id:returnId},201);
+  }
+  return json({ok:false,error:"Endpoint Asset Management tidak ditemukan."},404);
+ }
+
  if(p==="/api/accounts"&&m==="GET"){if(!admin(current))return json({ok:false,error:"Akses administrator diperlukan."},403);const q=await env.DB.prepare("SELECT id,full_name,username,role,is_active,created_at FROM users ORDER BY full_name COLLATE NOCASE").all();return json({ok:true,accounts:(q.results||[]).map(publicUser)})}
  if(p==="/api/accounts"&&m==="POST"){if(!admin(current))return json({ok:false,error:"Akses administrator diperlukan."},403);const d=await body(r),role=roleIn(d?.role);if(!d||typeof d.fullName!=="string"||!d.fullName.trim()||!validUser(d.username)||typeof d.password!=="string"||d.password.length<8||!role)return json({ok:false,error:"Data akun tidak valid. Password minimal 8 karakter."},400);if(role==="super_admin"&&!superAdmin(current))return json({ok:false,error:"Hanya Super Admin yang dapat membuat Super Admin."},403);const salt=randomHex(16),hash=await passHash(d.password,salt),id=crypto.randomUUID();try{await env.DB.prepare("INSERT INTO users(id,full_name,username,password_hash,role) VALUES(?,?,?,?,?)").bind(id,d.fullName.trim(),d.username.trim().toLowerCase(),salt+":"+hash,role).run()}catch{return json({ok:false,error:"Username sudah digunakan atau data tidak valid."},409)}await audit(env,current.id,"create","user",id,{role});const row=await env.DB.prepare("SELECT id,full_name,username,role,is_active,created_at FROM users WHERE id=?").bind(id).first();return json({ok:true,account:publicUser(row)},201)}
  const match=p.match(/^\/api\/accounts\/([a-f0-9-]+)$/i);
