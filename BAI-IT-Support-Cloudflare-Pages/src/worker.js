@@ -76,7 +76,7 @@ async function api(r,env){
  if(p.startsWith("/api/assets/")){
   if(!current)return json({ok:false,error:"Login diperlukan untuk mengakses Asset Management."},401);
   const clean=(v,n=240)=>String(v??"").trim().slice(0,n);
-  const validDate=v=>!v||/^\\d{4}-\\d{2}-\\d{2}$/.test(v);
+  const validDate=v=>!v||/^\d{4}-\d{2}-\d{2}$/.test(v);
   if(p==="/api/assets/meta"&&m==="GET"){
    const [c,l]=await Promise.all([env.DB.prepare("SELECT id,name,code FROM asset_categories ORDER BY name").all(),env.DB.prepare("SELECT id,name,site FROM asset_locations ORDER BY name").all()]);
    return json({ok:true,categories:c.results||[],locations:l.results||[]});
@@ -110,7 +110,7 @@ async function api(r,env){
    await env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),id,current.id,"Asset registered",JSON.stringify({assetCode})).run();
    await audit(env,current.id,"create","asset",id,{assetCode});return json({ok:true,id},201);
   }
-  const itemMatch=p.match(/^\\/api\\/assets\\/items\\/([a-f0-9-]+)$/i);
+  const itemMatch=p.match(/^\/api\/assets\/items\/([a-f0-9-]+)$/i);
   if(itemMatch&&m==="PUT"){
    const id=itemMatch[1],d=await body(r),assetCode=clean(d?.assetCode,50),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20),condition=clean(d?.condition,20);
    if(!assetCode||!assetName||!categoryId||!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Data aset tidak valid."},400);
@@ -136,7 +136,7 @@ async function api(r,env){
   }
   if(p==="/api/assets/handovers"&&m==="POST"){
    const d=await body(r),employeeId=clean(d?.employeeId,80),assetId=clean(d?.assetId,80),referenceType=clean(d?.referenceType,20),handoverDate=clean(d?.handoverDate,10);
-   if(!employeeId||!assetId||!["Renewal","Additional","New MS","Project"].includes(referenceType)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(handoverDate)||!clean(d.handedOverBy,120))return json({ok:false,error:"Lengkapi penerima, aset, reference, tanggal, dan pihak penyerah."},400);
+   if(!employeeId||!assetId||!["Renewal","Additional","New MS","Project"].includes(referenceType)||!/^\d{4}-\d{2}-\d{2}$/.test(handoverDate)||!clean(d.handedOverBy,120))return json({ok:false,error:"Lengkapi penerima, aset, reference, tanggal, dan pihak penyerah."},400);
    const employee=await env.DB.prepare("SELECT id FROM asset_employees WHERE id=? AND is_active=1").bind(employeeId).first();const asset=await env.DB.prepare("SELECT id,status,asset_code FROM asset_items WHERE id=?").bind(assetId).first();
    if(!employee||!asset)return json({ok:false,error:"Karyawan atau aset tidak ditemukan."},404);if(!["Available","Returned"].includes(asset.status))return json({ok:false,error:"Aset tidak tersedia untuk serah terima."},409);
    const day=handoverDate.replaceAll("-","");const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM asset_handovers WHERE handover_date=?").bind(handoverDate).first();const handoverNo="BAI-BAST-"+day+"-"+String((count.n||0)+1).padStart(3,"0"),id=crypto.randomUUID(),itemId=crypto.randomUUID();
@@ -150,7 +150,7 @@ async function api(r,env){
   }
   if(p==="/api/assets/returns"&&m==="POST"){
    const d=await body(r),assetId=clean(d?.assetId,80),condition=clean(d?.condition,20),returnDate=clean(d?.returnDate,10);
-   if(!assetId||!["New","Good","Fair","Damaged"].includes(condition)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(returnDate))return json({ok:false,error:"Data pengembalian tidak valid."},400);
+   if(!assetId||!["New","Good","Fair","Damaged"].includes(condition)||!/^\d{4}-\d{2}-\d{2}$/.test(returnDate))return json({ok:false,error:"Data pengembalian tidak valid."},400);
    const asset=await env.DB.prepare("SELECT id,employee_id,status FROM asset_items WHERE id=?").bind(assetId).first();if(!asset||asset.status!=="Assigned")return json({ok:false,error:"Aset tidak sedang berstatus Assigned."},409);
    const returnId=crypto.randomUUID();await env.DB.batch([
     env.DB.prepare("INSERT INTO asset_returns(id,asset_id,employee_id,return_date,condition_on_return,notes,received_by,created_by) VALUES(?,?,?,?,?,?,?,?)").bind(returnId,assetId,asset.employee_id,returnDate,condition,clean(d.notes,1000),current.name||current.username,current.id),
