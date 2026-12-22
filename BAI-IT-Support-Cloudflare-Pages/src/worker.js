@@ -144,6 +144,21 @@ async function api(r,env){
    const id=crypto.randomUUID();try{await env.DB.prepare("INSERT INTO asset_employees(id,employee_no,full_name,position,department,email,location_id) VALUES(?,?,?,?,?,?,?)").bind(id,employeeNo,fullName,clean(d.position,120),clean(d.department,120),clean(d.email,160),d.locationId||null).run()}catch(e){return json({ok:false,error:"Karyawan gagal disimpan. NIK mungkin sudah terdaftar."},409)}
    await audit(env,current.id,"create","asset_employee",id,{employeeNo});return json({ok:true,id},201);
   }
+  const handoverDeleteMatch=p.match(/^\/api\/assets\/handovers\/([a-f0-9-]+)$/i);
+  if(handoverDeleteMatch&&m==="DELETE"){
+   const id=decodeURIComponent(handoverDeleteMatch[1]);
+   const target=await env.DB.prepare("SELECT id,handover_no,created_by FROM asset_handovers WHERE id=?").bind(id).first();
+   if(!target)return json({ok:false,error:"Dokumen BAST tidak ditemukan."},404);
+   if(target.created_by!==current.id&&!admin(current))return json({ok:false,error:"Hanya pembuat dokumen atau administrator yang dapat menghapus BAST ini."},403);
+   try{
+    await env.DB.batch([
+     env.DB.prepare("DELETE FROM asset_handover_items WHERE handover_id=?").bind(id),
+     env.DB.prepare("DELETE FROM asset_handovers WHERE id=?").bind(id)
+    ]);
+   }catch(e){console.error("BAST delete failed:",e);return json({ok:false,error:"BAST gagal dihapus: "+String(e?.message||e).slice(0,180)},409)}
+   await audit(env,current.id,"delete","asset_handover",id,{handoverNo:target.handover_no});
+   return json({ok:true,deleted:id});
+  }
   if(p==="/api/assets/handovers"&&m==="GET"){
    const q=await env.DB.prepare("SELECT h.*,e.full_name AS employee_name,e.employee_no,e.position AS employee_position,e.department AS employee_department FROM asset_handovers h JOIN asset_employees e ON e.id=h.employee_id ORDER BY h.created_at DESC LIMIT 300").all();
    const handovers=[];for(const h of q.results||[]){const z=await env.DB.prepare("SELECT i.accessories,i.condition_at_handover,a.id AS asset_id,a.asset_code,a.asset_name,a.brand,a.model,a.serial_number,a.specification,c.name AS category_name FROM asset_handover_items i JOIN asset_items a ON a.id=i.asset_id JOIN asset_categories c ON c.id=a.category_id WHERE i.handover_id=?").bind(h.id).all();handovers.push({...h,items:z.results||[],assets:(z.results||[]).map(a=>a.asset_code).join(", ")})}
