@@ -75,7 +75,7 @@ async function api(r,env){
 
  if(p.startsWith("/api/assets/")){
   if(!current)return json({ok:false,error:"Login diperlukan untuk mengakses Asset Management."},401);
-  if(!admin(current))return json({ok:false,error:"Akses Asset Management hanya untuk akun IT Administrator atau Super Admin."},403);
+  // Asset Management is available to authenticated IT Support users, including the IT User role.
   const clean=(v,n=240)=>String(v??"").trim().slice(0,n);
   const validDate=v=>!v||/^\d{4}-\d{2}-\d{2}$/.test(v);
   if(p==="/api/assets/meta"&&m==="GET"){
