@@ -135,7 +135,7 @@ async function api(r,env){
   }
   if(p==="/api/assets/handovers"&&m==="GET"){
    const q=await env.DB.prepare("SELECT h.*,e.full_name AS employee_name,e.employee_no FROM asset_handovers h JOIN asset_employees e ON e.id=h.employee_id ORDER BY h.created_at DESC LIMIT 300").all();
-   const handovers=[];for(const h of q.results||[]){const z=await env.DB.prepare("SELECT i.accessories,i.condition_at_handover,a.id AS asset_id,a.asset_code,a.asset_name,a.model,a.serial_number FROM asset_handover_items i JOIN asset_items a ON a.id=i.asset_id WHERE i.handover_id=?").bind(h.id).all();handovers.push({...h,items:z.results||[],assets:(z.results||[]).map(a=>a.asset_code).join(", ")})}
+   const handovers=[];for(const h of q.results||[]){const z=await env.DB.prepare("SELECT i.accessories,i.condition_at_handover,a.id AS asset_id,a.asset_code,a.asset_name,a.brand,a.model,a.serial_number,a.specification,c.name AS category_name FROM asset_handover_items i JOIN asset_items a ON a.id=i.asset_id JOIN asset_categories c ON c.id=a.category_id WHERE i.handover_id=?").bind(h.id).all();handovers.push({...h,items:z.results||[],assets:(z.results||[]).map(a=>a.asset_code).join(", ")})}
    return json({ok:true,handovers});
   }
   if(p==="/api/assets/handovers"&&m==="POST"){
