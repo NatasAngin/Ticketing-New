@@ -164,8 +164,10 @@ async function api(r,env){
     env.DB.prepare("INSERT INTO asset_handover_items(id,handover_id,asset_id,accessories,condition_at_handover) VALUES(?,?,?,?,?)").bind(itemId,id,assetId,clean(d.accessories,1000),"Good"),
     env.DB.prepare("UPDATE asset_items SET status=CASE WHEN status IN ('Available','Returned') THEN 'Assigned' ELSE status END,employee_id=CASE WHEN status IN ('Available','Returned','Assigned') THEN ? ELSE employee_id END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(employeeId,assetId),
     env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset handed over",JSON.stringify({handoverNo,employeeId}))
-   ])}catch(e){return json({ok:false,error:"Transaksi serah terima gagal disimpan. Muat ulang data dan coba kembali."},409)}
-   await audit(env,current.id,"create","asset_handover",id,{handoverNo,assetCode:asset.asset_code});return json({ok:true,id,handoverNo},201);
+   ])}catch(e){console.error("BAST save transaction failed:",e);return json({ok:false,error:"BAST gagal disimpan: "+String(e?.message||e).slice(0,240)},409)}
+   await audit(env,current.id,"create","asset_handover",id,{handoverNo,assetCode:asset.asset_code});
+   const savedAsset=await env.DB.prepare("SELECT a.id AS asset_id,a.asset_code,a.asset_name,a.brand,a.model,a.serial_number,a.specification,c.name AS category_name FROM asset_items a JOIN asset_categories c ON c.id=a.category_id WHERE a.id=?").bind(assetId).first();
+   return json({ok:true,id,handoverNo,handover:{id,handover_no:handoverNo,employee_name:fullName,employee_no:employeeNo,employee_position:position,employee_department:department,handover_date:handoverDate,handed_over_by:clean(d.handedOverBy,120),acknowledged_by:clean(d.acknowledgedBy,120),notes:clean(d.notes,2000),items:[{...savedAsset,accessories:clean(d.accessories,1000),condition_at_handover:"Good"}]}},201);
   }
   if(p==="/api/assets/returns"&&m==="GET"){
    const q=await env.DB.prepare("SELECT r.*,a.asset_code,a.asset_name,a.model,a.serial_number,e.full_name AS employee_name,e.employee_no,e.position,e.department FROM asset_returns r JOIN asset_items a ON a.id=r.asset_id LEFT JOIN asset_employees e ON e.id=r.employee_id ORDER BY r.created_at DESC LIMIT 300").all();
