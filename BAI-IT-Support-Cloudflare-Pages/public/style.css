@@ -1550,3 +1550,8 @@ aside a.brand > span > small{
 #pic-period-rows td{vertical-align:middle}
 #pic-period-rows td strong{font-weight:800}
 @media(max-width:680px){#pic-period-grouping{width:100%;max-width:none}}
+
+
+/* Kinerja per PIC: nama dibuat lebih tegas dan terbaca */
+#bars .barlabel .pic-name{font-weight:900!important;color:#263b67!important;font-size:15px!important;letter-spacing:.15px!important;text-shadow:0 1px 0 #fff!important}
+#bars .barlabel .pic-done-count{font-weight:600!important;color:#596b88!important;font-size:13px!important;text-shadow:none!important}
