@@ -162,7 +162,7 @@ async function api(r,env){
       : env.DB.prepare("INSERT INTO asset_employees(id,employee_no,full_name,position,department) VALUES(?,?,?,?,?)").bind(employeeId,employeeNo,fullName,position,department),
     env.DB.prepare("INSERT INTO asset_handovers(id,handover_no,reference_type,employee_id,handed_over_by,acknowledged_by,handover_date,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,handoverNo,referenceType,employeeId,clean(d.handedOverBy,120),clean(d.acknowledgedBy,120),handoverDate,clean(d.notes,2000),current.id),
     env.DB.prepare("INSERT INTO asset_handover_items(id,handover_id,asset_id,accessories,condition_at_handover) VALUES(?,?,?,?,?)").bind(itemId,id,assetId,clean(d.accessories,1000),"Good"),
-    env.DB.prepare("UPDATE asset_items SET status='Assigned',employee_id=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(employeeId,assetId),
+    env.DB.prepare("UPDATE asset_items SET status=CASE WHEN status IN ('Available','Returned') THEN 'Assigned' ELSE status END,employee_id=CASE WHEN status IN ('Available','Returned','Assigned') THEN ? ELSE employee_id END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(employeeId,assetId),
     env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset handed over",JSON.stringify({handoverNo,employeeId}))
    ])}catch(e){return json({ok:false,error:"Transaksi serah terima gagal disimpan. Muat ulang data dan coba kembali."},409)}
    await audit(env,current.id,"create","asset_handover",id,{handoverNo,assetCode:asset.asset_code});return json({ok:true,id,handoverNo},201);
