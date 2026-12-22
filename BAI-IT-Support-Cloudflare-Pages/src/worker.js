@@ -101,18 +101,29 @@ async function api(r,env){
    return json({ok:true,items:q.results||[]});
   }
   if(p==="/api/assets/items"&&m==="POST"){
-   const d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),status=clean(d?.status,20)||"Available",condition=clean(d?.condition,20)||"Good";
+   const d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),handover=d?.handover,status=handover?"Assigned":clean(d?.status,20)||"Available",condition=clean(d?.condition,20)||"Good";
    if(!assetName||!categoryId)return json({ok:false,error:"Kategori dan nama perangkat wajib diisi."},400);
-   if(!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Status, kondisi, atau tanggal aset tidak valid."},400);
+   if(!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||![ "New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Status, kondisi, atau tanggal aset tidak valid."},400);
+   if(handover&&(!clean(handover.fullName,120)||!clean(handover.employeeNo,50)||!clean(handover.handedOverBy,120)||!["Renewal","Additional","New MS","Project"].includes(handover.referenceType)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(handover.handoverDate||"")))return json({ok:false,error:"Lengkapi nama, NIK, reference, tanggal, dan pihak penyerah untuk BAST."},400);
    const cat=await env.DB.prepare("SELECT id,code FROM asset_categories WHERE id=?").bind(categoryId).first();if(!cat)return json({ok:false,error:"Kategori aset tidak ditemukan."},400);
-   let sequence;
-   try{sequence=await env.DB.prepare("INSERT INTO asset_code_sequences(category_id,prefix,last_number) VALUES(?,?,1) ON CONFLICT(category_id) DO UPDATE SET last_number=last_number+1 RETURNING prefix,last_number").bind(categoryId,cat.code).first()}
-   catch(e){console.error("Asset code sequence failed:",e);return json({ok:false,error:"Penomoran aset otomatis belum siap. Periksa migrasi database."},500)}
-   const assetCode="BAI-IT-"+sequence.prefix+"-"+String(sequence.last_number).padStart(4,"0"),id=crypto.randomUUID();
-   try{await env.DB.prepare("INSERT INTO asset_items(id,asset_code,category_id,asset_name,brand,model,serial_number,specification,acquisition_date,acquisition_value,location_id,status,condition,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,assetCode,categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120)||null,clean(d.specification,2000),d.acquisitionDate||null,null,d.locationId||null,status,condition,clean(d.notes,2000),current.id).run()}
-   catch(e){return json({ok:false,error:"Aset gagal disimpan. Periksa Serial Number agar tidak duplikat."},409)}
-   await env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),id,current.id,"Asset registered",JSON.stringify({assetCode})).run();
-   await audit(env,current.id,"create","asset",id,{assetCode});return json({ok:true,id,assetCode},201);
+   let sequence;try{sequence=await env.DB.prepare("INSERT INTO asset_code_sequences(category_id,prefix,last_number) VALUES(?,?,1) ON CONFLICT(category_id) DO UPDATE SET last_number=last_number+1 RETURNING prefix,last_number").bind(categoryId,cat.code).first()}catch(e){console.error("Asset code sequence failed:",e);return json({ok:false,error:"Penomoran aset otomatis belum siap. Periksa migrasi database."},500)}
+   const assetCode="BAI-IT-"+sequence.prefix+"-"+String(sequence.last_number).padStart(4,"0"),assetId=crypto.randomUUID();
+   let handoverId=null,handoverNo=null,employeeId=null;
+   const statements=[env.DB.prepare("INSERT INTO asset_items(id,asset_code,category_id,asset_name,brand,model,serial_number,specification,acquisition_date,acquisition_value,location_id,status,condition,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(assetId,assetCode,categoryId,assetName,clean(d.brand,80),clean(d.model,120),clean(d.serialNumber,120)||null,clean(d.specification,2000),d.acquisitionDate||null,null,d.locationId||null,status,condition,clean(d.notes,2000),current.id)];
+   statements.push(env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset registered",JSON.stringify({assetCode})));
+   if(handover){
+    const employeeNo=clean(handover.employeeNo,50),fullName=clean(handover.fullName,120),position=clean(handover.position,120),department=clean(handover.department,120);
+    const existing=await env.DB.prepare("SELECT id FROM asset_employees WHERE employee_no=? COLLATE NOCASE").bind(employeeNo).first();employeeId=existing?.id||crypto.randomUUID();
+    const day=handover.handoverDate.replaceAll("-",""),count=await env.DB.prepare("SELECT COUNT(*) AS n FROM asset_handovers WHERE handover_date=?").bind(handover.handoverDate).first();handoverNo="BAI-BAST-"+day+"-"+String((count.n||0)+1).padStart(3,"0");handoverId=crypto.randomUUID();
+    statements.push(existing?env.DB.prepare("UPDATE asset_employees SET full_name=?,position=?,department=?,is_active=1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(fullName,position,department,employeeId):env.DB.prepare("INSERT INTO asset_employees(id,employee_no,full_name,position,department) VALUES(?,?,?,?,?)").bind(employeeId,employeeNo,fullName,position,department));
+    statements.push(env.DB.prepare("INSERT INTO asset_handovers(id,handover_no,reference_type,employee_id,handed_over_by,acknowledged_by,handover_date,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?)").bind(handoverId,handoverNo,handover.referenceType,employeeId,clean(handover.handedOverBy,120),clean(handover.acknowledgedBy,120),handover.handoverDate,clean(handover.handoverNotes,2000),current.id));
+    statements.push(env.DB.prepare("INSERT INTO asset_handover_items(id,handover_id,asset_id,accessories,condition_at_handover) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),handoverId,assetId,clean(handover.accessories,1000),condition));
+    statements.push(env.DB.prepare("UPDATE asset_items SET employee_id=?,status='Assigned',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(employeeId,assetId));
+    statements.push(env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset handed over",JSON.stringify({handoverNo,employeeId})));
+   }
+   try{await env.DB.batch(statements)}catch(e){console.error("Asset registration transaction failed:",e);return json({ok:false,error:"Aset/BAST gagal disimpan. Periksa Serial Number atau data penerima."},409)}
+   await audit(env,current.id,handover?"create_asset_and_handover":"create","asset",assetId,{assetCode,handoverNo});
+   return json({ok:true,id:assetId,assetCode,handoverId,handoverNo},201);
   }
   const itemMatch=p.match(/^\/api\/assets\/items\/([a-f0-9-]+)$/i);
   if(itemMatch&&m==="PUT"){
