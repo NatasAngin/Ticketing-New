@@ -19,7 +19,39 @@ function editAsset(assetId){const a=state.assets.find(x=>x.id===assetId);if(!a)r
 function newAsset(){const f=$("#asset-form");f.reset();f.elements.id.value="";f.elements.assetCode.value="";f.elements.status.value="Available";$("#asset-form-title").textContent="Register Asset";$("#asset-error").textContent="";openDialog("asset-dialog")}
 $("#asset-form").onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type="submit"]');b.disabled=true;try{const d=Object.fromEntries(new FormData(f));const saved=await api(d.id?"/api/assets/items/"+encodeURIComponent(d.id):"/api/assets/items",{method:d.id?"PUT":"POST",body:JSON.stringify(d)});f.closest("dialog").close();await load();toast(d.id?"Data aset berhasil diperbarui":"Aset terdaftar dengan ID "+saved.assetCode)}catch(x){$("#asset-error").textContent=x.message}finally{b.disabled=false}};
 $("#return-form").onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type="submit"]');b.disabled=true;try{const d=Object.fromEntries(new FormData(f));const result=await api("/api/assets/returns",{method:"POST",body:JSON.stringify(d)});f.closest("dialog").close();await load();printReturn(result.id);toast("Pengembalian tersimpan dan BAST dibuat")}catch(x){$("#return-error").textContent=x.message}finally{b.disabled=false}};
-$("#handover-form").onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type="submit"]')||f.querySelector('button.primary');if(b)b.disabled=true;const printWindow=window.open("about:blank","_blank");try{const d=await api("/api/assets/handovers",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(f)))});if(!d.handover)throw new Error("BAST tersimpan tetapi data dokumen tidak diterima. Hubungi administrator sebelum mengulang transaksi.");state.handovers.unshift(d.handover);f.closest("dialog").close();if(printWindow)printHandover(d.id,printWindow);else printHandover(d.id);toast("BAST berhasil disimpan")}catch(x){if(printWindow)printWindow.close();$("#handover-error").textContent=x.message}finally{if(b)b.disabled=false}};
+$("#handover-form").onsubmit=async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,button=form.querySelector('button[type="submit"],button.primary');
+ const error=$("#handover-error");
+ const printWindow=window.open("about:blank","_blank");
+ if(button)button.disabled=true;
+ error.textContent="";
+ try{
+  const payload=Object.fromEntries(new FormData(form));
+  if(!payload.assetId||!payload.fullName?.trim()||!payload.employeeNo?.trim()||!payload.handedOverBy?.trim()){
+   throw new Error("Lengkapi aset, nama penerima, NIK, dan pihak yang menyerahkan.");
+  }
+  const saved=await api("/api/assets/handovers",{method:"POST",body:JSON.stringify(payload)});
+  if(!saved?.ok||!saved.id)throw new Error("Server belum mengonfirmasi penyimpanan BAST.");
+  form.closest("dialog").close();
+  toast("BAST tersimpan dengan nomor "+(saved.handoverNo||"dokumen"));
+  try{
+   const latest=await api("/api/assets/handovers");
+   state.handovers=latest.handovers||[];
+   renderHandovers();
+  }catch(refreshError){
+   if(saved.handover)state.handovers=[saved.handover,...state.handovers];
+  }
+  const record=state.handovers.find(x=>x.id===saved.id)||saved.handover;
+  if(!record)throw new Error("BAST tersimpan, tetapi data cetak tidak berhasil dimuat. Gunakan Riwayat BAST untuk mencetak ulang.");
+  if(printWindow)printHandover(record.id,printWindow);
+  else printHandover(record.id);
+ }catch(err){
+  if(printWindow&&!printWindow.closed)printWindow.close();
+  error.textContent=err.message||"BAST gagal diproses.";
+  console.error("BAST save/print error:",err);
+ }finally{if(button)button.disabled=false}
+};
 function returnAsset(assetId){const a=state.assets.find(x=>x.id===assetId);if(!a)return;const f=$("#return-form");f.reset();f.elements.assetId.value=a.id;$("#return-asset-label").value=a.asset_code+" · "+a.asset_name+" — "+(a.employee_name||"");f.elements.returnDate.value=new Date().toISOString().slice(0,10);f.elements.receivedBy.value=state.user.name||state.user.username||"";$("#return-error").textContent="";openDialog("return-dialog")}
 
 function printReturn(returnId){const r=state.returns.find(x=>x.id===returnId);if(!r)return;const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak dokumen.");return}w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>BAST Pengembalian '+esc(r.asset_code)+'</title><style>body{font:12px Arial,sans-serif;color:#111;margin:25mm 20mm}h1,h2{text-align:center}h1{font-size:17px}h2{font-size:15px;text-decoration:underline;margin:26px 0}p{line-height:1.6}table{width:100%;border-collapse:collapse;margin:22px 0}td,th{border:1px solid #777;padding:9px;text-align:left}.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:80px}.line{margin-top:70px;border-top:1px solid #222;padding-top:8px}.agreement{page-break-before:always;font-size:11px;line-height:1.5}.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}.cols>div+div{border-left:1px solid #aaa;padding-left:20px}@media print{body{margin:18mm}}</style></head><body><h1>PT BORNEO ALUMINA INDONESIA</h1><h2>BERITA ACARA PENGEMBALIAN ASET IT</h2><p><b>No. Dokumen:</b> BAI-RETURN-'+esc(r.id.slice(0,8).toUpperCase())+' &nbsp; <b>Tanggal:</b> '+esc(r.return_date)+'</p><p>Karyawan menyatakan telah mengembalikan perangkat IT kepada Departemen IT PT Borneo Alumina Indonesia.</p><table><tr><th>Nama Karyawan</th><td>'+esc(r.employee_name||"")+'</td><th>NIK</th><td>'+esc(r.employee_no||"")+'</td></tr><tr><th>Jabatan</th><td>'+esc(r.position||"")+'</td><th>Departemen</th><td>'+esc(r.department||"")+'</td></tr><tr><th>Asset ID</th><td>'+esc(r.asset_code)+'</td><th>Perangkat</th><td>'+esc(r.asset_name)+'</td></tr><tr><th>Model</th><td>'+esc(r.model||"")+'</td><th>Serial Number</th><td>'+esc(r.serial_number||"")+'</td></tr><tr><th>Kondisi</th><td colspan="3">'+esc(r.condition_on_return)+'</td></tr><tr><th>Kelengkapan</th><td colspan="3">'+esc(r.accessories_returned||"—")+'</td></tr><tr><th>Catatan pemeriksaan</th><td colspan="3">'+esc(r.notes||"—")+'</td></tr></table><div class="sign"><div>Dikembalikan Oleh<div class="line">'+esc(r.employee_name||"")+'<br>'+esc(r.employee_no||"")+'</div></div><div>Diterima Oleh<div class="line">'+esc(r.received_by||"")+'<br>IT Department</div></div><div>Mengetahui Oleh<div class="line">'+esc(r.acknowledged_by||"")+'</div></div></div><section class="agreement"><h1>PERNYATAAN PENGEMBALIAN PERANGKAT</h1><div class="cols"><div><h3>Pernyataan</h3><p>Karyawan menyatakan telah mengembalikan perangkat sebagaimana tercantum dalam berita acara ini. Departemen IT telah memeriksa kondisi fisik dan kelengkapan sesuai catatan.</p><h3>Tindak Lanjut</h3><p>Kerusakan atau kekurangan ditinjau berdasarkan hasil pemeriksaan dan ketentuan perusahaan.</p><h3>Penutup</h3><p>Berita acara ini menjadi bukti administrasi pengembalian aset.</p></div><div><h3>Statement</h3><p>The Employee confirms that the equipment listed herein has been returned. IT has inspected its physical condition and accessories as recorded.</p><h3>Follow-up</h3><p>Any damage or missing accessories will be reviewed in accordance with company policies.</p><h3>Closing</h3><p>This document serves as the administrative record of the asset return.</p></div></div></section><script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close()}
