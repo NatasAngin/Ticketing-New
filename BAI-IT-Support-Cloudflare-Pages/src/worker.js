@@ -153,7 +153,7 @@ async function api(r,env){
    const d=await body(r),employeeNo=clean(d?.employeeNo,50),fullName=clean(d?.fullName,120),position=clean(d?.position,120),department=clean(d?.department,120),assetId=clean(d?.assetId,80),referenceType=clean(d?.referenceType,20),handoverDate=clean(d?.handoverDate,10);
    if(!employeeNo||!fullName||!assetId||!["Renewal","Additional","New MS","Project"].includes(referenceType)||!/^\d{4}-\d{2}-\d{2}$/.test(handoverDate)||!clean(d.handedOverBy,120))return json({ok:false,error:"Lengkapi nama, NIK, aset, reference, tanggal, dan pihak penyerah."},400);
    const asset=await env.DB.prepare("SELECT id,status,asset_code FROM asset_items WHERE id=?").bind(assetId).first();
-   if(!asset)return json({ok:false,error:"Aset tidak ditemukan."},404);if(!["Available","Returned"].includes(asset.status))return json({ok:false,error:"Aset tidak tersedia untuk serah terima."},409);
+   if(!asset)return json({ok:false,error:"Aset tidak ditemukan."},404);
    const existingEmployee=await env.DB.prepare("SELECT id FROM asset_employees WHERE employee_no=? COLLATE NOCASE").bind(employeeNo).first(),employeeId=existingEmployee?.id||crypto.randomUUID();
    const day=handoverDate.replaceAll("-","");const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM asset_handovers WHERE handover_date=?").bind(handoverDate).first();const handoverNo="BAI-BAST-"+day+"-"+String((count.n||0)+1).padStart(3,"0"),id=crypto.randomUUID(),itemId=crypto.randomUUID();
    try{await env.DB.batch([
@@ -162,7 +162,7 @@ async function api(r,env){
       : env.DB.prepare("INSERT INTO asset_employees(id,employee_no,full_name,position,department) VALUES(?,?,?,?,?)").bind(employeeId,employeeNo,fullName,position,department),
     env.DB.prepare("INSERT INTO asset_handovers(id,handover_no,reference_type,employee_id,handed_over_by,acknowledged_by,handover_date,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,handoverNo,referenceType,employeeId,clean(d.handedOverBy,120),clean(d.acknowledgedBy,120),handoverDate,clean(d.notes,2000),current.id),
     env.DB.prepare("INSERT INTO asset_handover_items(id,handover_id,asset_id,accessories,condition_at_handover) VALUES(?,?,?,?,?)").bind(itemId,id,assetId,clean(d.accessories,1000),"Good"),
-    env.DB.prepare("UPDATE asset_items SET status='Assigned',employee_id=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('Available','Returned')").bind(employeeId,assetId),
+    env.DB.prepare("UPDATE asset_items SET status='Assigned',employee_id=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(employeeId,assetId),
     env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset handed over",JSON.stringify({handoverNo,employeeId}))
    ])}catch(e){return json({ok:false,error:"Transaksi serah terima gagal disimpan. Muat ulang data dan coba kembali."},409)}
    await audit(env,current.id,"create","asset_handover",id,{handoverNo,assetCode:asset.asset_code});return json({ok:true,id,handoverNo},201);
