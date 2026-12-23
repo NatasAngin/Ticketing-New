@@ -85,12 +85,12 @@ async function api(r,env){
   if(p==="/api/assets/summary"&&m==="GET"){
    const [total,available,assigned,maintenance,damaged,lost,retired,categories,recent]=await Promise.all([
     env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Available'").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Assigned'").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Maintenance'").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Damaged'").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Lost'").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE status='Retired'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE LOWER(TRIM(status))='available'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE LOWER(TRIM(status))='assigned'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE LOWER(TRIM(status))='maintenance'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE LOWER(TRIM(status))='damaged'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE LOWER(TRIM(status))='lost'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM asset_items WHERE LOWER(TRIM(status))='retired'").first(),
     env.DB.prepare("SELECT c.name,COUNT(a.id) AS total FROM asset_categories c LEFT JOIN asset_items a ON a.category_id=c.id GROUP BY c.id ORDER BY total DESC,c.name").all(),
     env.DB.prepare("SELECT h.event_type,h.created_at,a.asset_code,a.asset_name FROM asset_history h JOIN asset_items a ON a.id=h.asset_id ORDER BY h.created_at DESC LIMIT 8").all()
    ]);
@@ -149,7 +149,7 @@ async function api(r,env){
    const id=itemMatch[1],d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),holderName=clean(d?.holderName,120),status=clean(d?.status,20)||(holderName?"Assigned":"Available"),condition=clean(d?.condition,20),employeeId=null;
    if(!assetName||!categoryId||!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Data aset tidak valid."},400);
    const existing=await env.DB.prepare("SELECT id,status,employee_id,asset_code,category_id FROM asset_items WHERE id=?").bind(id).first();if(!existing)return json({ok:false,error:"Aset tidak ditemukan."},404);
-   if(existing.status==="Assigned"&&status!=="Assigned")return json({ok:false,error:"Gunakan proses Asset Return untuk mengubah status aset yang sedang digunakan."},409);const category=await env.DB.prepare("SELECT id,code FROM asset_categories WHERE id=?").bind(categoryId).first();if(!category)return json({ok:false,error:"Kategori aset tidak ditemukan."},400);
+   const category=await env.DB.prepare("SELECT id,code FROM asset_categories WHERE id=?").bind(categoryId).first();if(!category)return json({ok:false,error:"Kategori aset tidak ditemukan."},400);
    let assetCode=existing.asset_code;
    const expectedPrefix="BAI-IT-"+category.code+"-";
    if(!String(existing.asset_code||"").startsWith(expectedPrefix)){try{const seq=await env.DB.prepare("INSERT INTO asset_code_sequences(category_id,prefix,last_number) VALUES(?,?,1) ON CONFLICT(category_id) DO UPDATE SET last_number=last_number+1 RETURNING prefix,last_number").bind(categoryId,category.code).first();assetCode=expectedPrefix+String(seq.last_number).padStart(4,"0");}catch(e){console.error("Asset category code reconciliation failed:",e);return json({ok:false,error:"Kode aset tidak cocok dengan kategori dan penomoran ulang gagal. Periksa urutan kode aset."},500)}}
