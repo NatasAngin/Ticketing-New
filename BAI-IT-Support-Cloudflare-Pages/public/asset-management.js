@@ -45,15 +45,15 @@ function parseAssetImport(file){
 }
 function validateAssetImport(){
  const catMap=new Map(state.categories.map(x=>[x.name.toLowerCase(),x]));const locMap=new Map(state.locations.map(x=>[x.name.toLowerCase(),x]));
- const seen=new Set(state.assets.map(x=>(x.serial_number||"").trim().toLowerCase()).filter(Boolean));
+ const normalizeSN=v=>String(v||"").normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g,"");const existingSN=new Set(state.assets.map(x=>normalizeSN(x.serial_number||x.serialNumber)).filter(Boolean));const seenInFile=new Map();
  let valid=0;const statuses=["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"],conditions=["New","Good","Fair","Damaged"];
  importValid=importRows.map(r=>{const errors=[];const c=catMap.get(r.categoryName.toLowerCase()),l=r.locationName?locMap.get(r.locationName.toLowerCase()):null;
  if(!c)errors.push("Kategori tidak cocok");if(!r.assetName)errors.push("Nama perangkat wajib");if(r.locationName&&!l)errors.push("Lokasi tidak cocok");
  if(r.acquisitionDate&&!/^\d{4}-\d{2}-\d{2}$/.test(r.acquisitionDate))errors.push("Tanggal tidak valid");
  if(!statuses.includes(r.status))errors.push("Status tidak valid");if(!conditions.includes(r.condition))errors.push("Kondisi tidak valid");
- const sn=r.serialNumber.toLowerCase();if(sn&&seen.has(sn))errors.push("Serial number duplikat");if(sn)seen.add(sn);
+ const sn=normalizeSN(r.serialNumber);if(sn&&existingSN.has(sn))errors.push("SN sudah terdaftar di database");if(sn&&seenInFile.has(sn))errors.push("SN duplikat dengan baris Excel "+seenInFile.get(sn));if(sn&&!seenInFile.has(sn))seenInFile.set(sn,r.rowNo);
  if(!errors.length)valid++;return {...r,categoryId:c?.id||"",locationId:l?.id||"",errors}});
- const bad=importValid.length-valid;$("#import-feedback").textContent=importRows.length+" baris dibaca · "+valid+" valid · "+bad+" perlu diperbaiki. Baris contoh harus dihapus.";
+ const bad=importValid.length-valid;$("#import-feedback").textContent=importRows.length+" baris dibaca · "+valid+" valid · "+bad+" ditolak. SN diperiksa tanpa membedakan huruf besar/kecil, spasi, atau tanda baca.";
  $("#import-preview").innerHTML='<table><thead><tr><th>Baris</th><th>Nama Perangkat</th><th>Kategori</th><th>Serial Number</th><th>Status</th><th>Validasi</th></tr></thead><tbody>'+importValid.slice(0,100).map(r=>'<tr><td>'+r.rowNo+'</td><td>'+esc(r.assetName)+'</td><td>'+esc(r.categoryName)+'</td><td>'+esc(r.serialNumber||"—")+'</td><td>'+esc(r.status)+'</td><td>'+(r.errors.length?'<span class="status damaged">'+esc(r.errors.join(", "))+'</span>':'<span class="status available">Valid</span>')+'</td></tr>').join("")+'</tbody></table>'+(importValid.length>100?'<p class="muted">Preview menampilkan 100 baris pertama.</p>':"");
  $("#confirm-asset-import").disabled=valid===0||importRows.length>500;
 }
