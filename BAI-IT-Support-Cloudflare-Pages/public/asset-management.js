@@ -21,6 +21,46 @@ function renderReturns(){
  $$("[data-return-asset]").forEach(b=>b.onclick=()=>returnAsset(b.dataset.returnAsset));
  $$("[data-print-return]").forEach(b=>b.onclick=()=>printReturn(b.dataset.printReturn));
 }
+
+const importHeaders=["Kategori Aset","Nama Perangkat","Brand","Model","Serial Number","Spesifikasi","Tanggal Perolehan","Lokasi","Status","Kondisi","Catatan","Nama Pemegang Aset"];
+let importRows=[],importValid=[];
+function downloadAssetTemplate(){
+ if(!window.XLSX){alert("Komponen Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.");return}
+ const examples=[["Laptop","Laptop Lenovo ThinkPad T14","Lenovo","ThinkPad T14","SN-CONTOH-001","Core i5, RAM 16GB, SSD 512GB","2026-01-15","Plant / Mempawah","Available","Good","Contoh baris, hapus sebelum import",""]];
+ const ws=XLSX.utils.aoa_to_sheet([importHeaders,...examples]);ws["!cols"]=importHeaders.map((x,i)=>({wch:[20,30,16,22,24,34,20,24,18,16,30,24][i]}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Data Asset");
+ const guide=[["PETUNJUK IMPORT ASSET BAI"],["Isi satu baris untuk satu perangkat."],["Kategori Aset harus sama dengan nama kategori di aplikasi."],["Lokasi harus sama dengan nama lokasi di aplikasi; boleh kosong."],["Status: Available, Assigned, Maintenance, Damaged, Lost, Returned, Retired."],["Kondisi: New, Good, Fair, Damaged."],["Serial Number yang sudah terdaftar atau berulang akan ditolak."],["Asset ID tidak perlu diisi; aplikasi membuat kode otomatis."],["Hapus baris contoh sebelum mengunggah. Maksimal 500 aset per proses."]];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(guide),"Petunjuk");XLSX.writeFile(wb,"Template_Import_Asset_BAI.xlsx");
+}
+function normalizeImportDate(v){if(!v)return "";if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="number"&&window.XLSX?.SSF)return XLSX.SSF.format("yyyy-mm-dd",v);const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):s}
+function parseAssetImport(file){
+ if(!window.XLSX)throw Error("Library Excel belum termuat. Muat ulang halaman.");
+ const reader=new FileReader();reader.onload=()=>{
+  try{
+   const wb=XLSX.read(reader.result,{type:"array",cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const raw=XLSX.utils.sheet_to_json(ws,{defval:"",raw:false});
+   const rows=raw.map((r,i)=>{const x={};for(const [k,v] of Object.entries(r))x[String(k).trim()]=v;return {rowNo:i+2,categoryName:String(x["Kategori Aset"]||"").trim(),assetName:String(x["Nama Perangkat"]||"").trim(),brand:String(x.Brand||"").trim(),model:String(x.Model||"").trim(),serialNumber:String(x["Serial Number"]||"").trim(),specification:String(x.Spesifikasi||"").trim(),acquisitionDate:normalizeImportDate(x["Tanggal Perolehan"]),locationName:String(x.Lokasi||"").trim(),status:String(x.Status||"Available").trim()||"Available",condition:String(x.Kondisi||"Good").trim()||"Good",notes:String(x.Catatan||"").trim(),holderName:String(x["Nama Pemegang Aset"]||"").trim()}};
+   importRows=rows.filter(x=>Object.values(x).some(v=>String(v).trim()));validateAssetImport();
+  }catch(e){$("#import-feedback").textContent=e.message||"File Excel tidak dapat dibaca."}
+ };reader.onerror=()=>$("#import-feedback").textContent="File gagal dibaca.";reader.readAsArrayBuffer(file);
+}
+function validateAssetImport(){
+ const catMap=new Map(state.categories.map(x=>[x.name.toLowerCase(),x]));const locMap=new Map(state.locations.map(x=>[x.name.toLowerCase(),x]));
+ const seen=new Set(state.assets.map(x=>(x.serial_number||"").trim().toLowerCase()).filter(Boolean));
+ let valid=0;const statuses=["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"],conditions=["New","Good","Fair","Damaged"];
+ importValid=importRows.map(r=>{const errors=[];const c=catMap.get(r.categoryName.toLowerCase()),l=r.locationName?locMap.get(r.locationName.toLowerCase()):null;
+ if(!c)errors.push("Kategori tidak cocok");if(!r.assetName)errors.push("Nama perangkat wajib");if(r.locationName&&!l)errors.push("Lokasi tidak cocok");
+ if(r.acquisitionDate&&!/^\d{4}-\d{2}-\d{2}$/.test(r.acquisitionDate))errors.push("Tanggal tidak valid");
+ if(!statuses.includes(r.status))errors.push("Status tidak valid");if(!conditions.includes(r.condition))errors.push("Kondisi tidak valid");
+ const sn=r.serialNumber.toLowerCase();if(sn&&seen.has(sn))errors.push("Serial number duplikat");if(sn)seen.add(sn);
+ if(!errors.length)valid++;return {...r,categoryId:c?.id||"",locationId:l?.id||"",errors}});
+ const bad=importValid.length-valid;$("#import-feedback").textContent=importRows.length+" baris dibaca · "+valid+" valid · "+bad+" perlu diperbaiki. Baris contoh harus dihapus.";
+ $("#import-preview").innerHTML='<table><thead><tr><th>Baris</th><th>Nama Perangkat</th><th>Kategori</th><th>Serial Number</th><th>Status</th><th>Validasi</th></tr></thead><tbody>'+importValid.slice(0,100).map(r=>'<tr><td>'+r.rowNo+'</td><td>'+esc(r.assetName)+'</td><td>'+esc(r.categoryName)+'</td><td>'+esc(r.serialNumber||"—")+'</td><td>'+esc(r.status)+'</td><td>'+(r.errors.length?'<span class="status damaged">'+esc(r.errors.join(", "))+'</span>':'<span class="status available">Valid</span>')+'</td></tr>').join("")+'</tbody></table>'+(importValid.length>100?'<p class="muted">Preview menampilkan 100 baris pertama.</p>':"");
+ $("#confirm-asset-import").disabled=valid===0||importRows.length>500;
+}
+$("#download-asset-template").onclick=downloadAssetTemplate;
+$("#open-asset-import").onclick=()=>{importRows=[];importValid=[];$("#asset-import-file").value="";$("#import-feedback").textContent="";$("#import-preview").innerHTML="";$("#confirm-asset-import").disabled=true;openDialog("import-dialog")};
+$("#asset-import-file").onchange=e=>{const f=e.target.files?.[0];if(!f)return;if(!/\.xlsx?$/.test(f.name.toLowerCase())){$("#import-feedback").textContent="Pilih file .xlsx atau .xls.";return}parseAssetImport(f)};
+$("#confirm-asset-import").onclick=async()=>{const rows=importValid.filter(x=>!x.errors.length);if(!rows.length)return;const b=$("#confirm-asset-import");b.disabled=true;b.textContent="Mengimport...";try{const result=await api("/api/assets/import",{method:"POST",body:JSON.stringify({items:rows.map(x=>({assetName:x.assetName,categoryId:x.categoryId,brand:x.brand,model:x.model,serialNumber:x.serialNumber,specification:x.specification,acquisitionDate:x.acquisitionDate,locationId:x.locationId,status:x.status,condition:x.condition,notes:x.notes,holderName:x.holderName}))})});$("#import-dialog").close();await load();toast(result.message||("Berhasil import "+result.imported+" aset"));}catch(e){$("#import-feedback").textContent=e.message||"Import gagal";}finally{b.disabled=false;b.textContent="Import Data Valid"}};
 function renderReports(){$("#report-summary").innerHTML='<div class="metrics">'+["total","available","assigned","maintenance","damaged","lost","retired"].map(k=>'<article><span>'+esc(k.toUpperCase())+'</span><strong>'+Number(state.summary?.[k]||0)+'</strong></article>').join("")+'</div>'}
 function populateSelects(){/* Nama pemegang aset diisi langsung pada form. */const opts=state.categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");$("#asset-category").innerHTML=opts;const loc='<option value="">Belum ditentukan</option>'+state.locations.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join("");$("#asset-location").innerHTML=loc;}
 function openDialog(id){$("#"+id).showModal()}$$("[data-close]").forEach(b=>b.onclick=()=>$("#"+b.dataset.close).close());
