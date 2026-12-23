@@ -100,6 +100,25 @@ async function api(r,env){
    const q=await env.DB.prepare("SELECT a.*,c.name AS category_name,l.name AS location_name,COALESCE(NULLIF(a.holder_name,''),e.full_name) AS employee_name,e.employee_no,e.department,e.position FROM asset_items a JOIN asset_categories c ON c.id=a.category_id LEFT JOIN asset_locations l ON l.id=a.location_id LEFT JOIN asset_employees e ON e.id=a.employee_id ORDER BY a.created_at DESC").all();
    return json({ok:true,items:q.results||[]});
   }
+
+  if(p==="/api/assets/import"&&m==="POST"){
+   const d=await body(r),items=d?.items;
+   if(!Array.isArray(items)||!items.length||items.length>500)return json({ok:false,error:"Pilih 1 sampai 500 baris aset yang valid."},400);
+   const cats=await env.DB.prepare("SELECT id,code FROM asset_categories").all(),locs=await env.DB.prepare("SELECT id FROM asset_locations").all();
+   const catMap=new Map((cats.results||[]).map(x=>[x.id,x])),locSet=new Set((locs.results||[]).map(x=>x.id));
+   const statuses=["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"],conditions=["New","Good","Fair","Damaged"],serials=new Set();
+   for(let i=0;i<items.length;i++){const x=items[i]||{},sn=clean(x.serialNumber,120).toLowerCase();if(!clean(x.assetName,120)||!catMap.has(clean(x.categoryId,80))||!statuses.includes(x.status)||!conditions.includes(x.condition||"Good")||!validDate(x.acquisitionDate)||x.locationId&&!locSet.has(x.locationId))return json({ok:false,error:"Data baris "+(i+1)+" tidak valid. Periksa kategori, nama, lokasi, tanggal, status, dan kondisi."},400);if(sn&&serials.has(sn))return json({ok:false,error:"Serial Number berulang di file import: "+sn},409);if(sn)serials.add(sn)}
+   if(serials.size){const existing=await env.DB.prepare("SELECT lower(serial_number) AS sn FROM asset_items WHERE serial_number IS NOT NULL").all();const used=new Set((existing.results||[]).map(x=>x.sn));for(const sn of serials)if(used.has(sn))return json({ok:false,error:"Serial Number sudah terdaftar: "+sn+". Tidak ada data yang diimport."},409)}
+   const counters=new Map(),statements=[],created=[];
+   for(const x of items){const categoryId=clean(x.categoryId,80),cat=catMap.get(categoryId);let seq=counters.get(categoryId);if(!seq){seq=await env.DB.prepare("INSERT INTO asset_code_sequences(category_id,prefix,last_number) VALUES(?,?,1) ON CONFLICT(category_id) DO UPDATE SET last_number=last_number+1 RETURNING prefix,last_number").bind(categoryId,cat.code).first();counters.set(categoryId,seq)}else{seq=await env.DB.prepare("UPDATE asset_code_sequences SET last_number=last_number+1 WHERE category_id=? RETURNING prefix,last_number").bind(categoryId).first();counters.set(categoryId,seq)}
+    const assetCode="BAI-IT-"+seq.prefix+"-"+String(seq.last_number).padStart(4,"0"),assetId=crypto.randomUUID(),holderName=clean(x.holderName,120),status=holderName?"Assigned":x.status;
+    statements.push(env.DB.prepare("INSERT INTO asset_items(id,asset_code,category_id,asset_name,brand,model,serial_number,specification,acquisition_date,acquisition_value,location_id,employee_id,holder_name,status,condition,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(assetId,assetCode,categoryId,clean(x.assetName,120),clean(x.brand,80),clean(x.model,120),clean(x.serialNumber,120)||null,clean(x.specification,2000),x.acquisitionDate||null,null,x.locationId||null,null,holderName,status,x.condition||"Good",clean(x.notes,2000),current.id));
+    statements.push(env.DB.prepare("INSERT INTO asset_history(id,asset_id,actor_user_id,event_type,event_data) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),assetId,current.id,"Asset imported",JSON.stringify({assetCode,source:"Excel import"})));created.push(assetCode);
+   }
+   try{await env.DB.batch(statements)}catch(e){console.error("Asset import failed:",e);return json({ok:false,error:"Import gagal disimpan. Periksa Serial Number atau struktur database. Tidak ada data yang sengaja ditimpa."},409)}
+   await audit(env,current.id,"import","asset",null,{count:created.length});
+   return json({ok:true,imported:created.length,assetCodes:created,message:created.length+" aset berhasil diimport."},201);
+  }
   if(p==="/api/assets/items"&&m==="POST"){
    const d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),handover=d?.handover,holderName=clean(d?.holderName,120),status=handover||holderName?"Assigned":clean(d?.status,20)||"Available",condition=clean(d?.condition,20)||"Good";
    if(!assetName||!categoryId)return json({ok:false,error:"Kategori dan nama perangkat wajib diisi."},400);
