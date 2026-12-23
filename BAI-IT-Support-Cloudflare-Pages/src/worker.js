@@ -146,7 +146,7 @@ async function api(r,env){
   }
   const itemMatch=p.match(/^\/api\/assets\/items\/([a-f0-9-]+)$/i);
   if(itemMatch&&m==="PUT"){
-   const id=itemMatch[1],d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),holderName=clean(d?.holderName,120),status=holderName?"Assigned":clean(d?.status,20),condition=clean(d?.condition,20),employeeId=null;
+   const id=itemMatch[1],d=await body(r),assetName=clean(d?.assetName,120),categoryId=clean(d?.categoryId,80),holderName=clean(d?.holderName,120),status=clean(d?.status,20)||(holderName?"Assigned":"Available"),condition=clean(d?.condition,20),employeeId=null;
    if(!assetName||!categoryId||!["Available","Assigned","Maintenance","Damaged","Lost","Returned","Retired"].includes(status)||!["New","Good","Fair","Damaged"].includes(condition)||!validDate(d.acquisitionDate))return json({ok:false,error:"Data aset tidak valid."},400);
    const existing=await env.DB.prepare("SELECT id,status,employee_id,asset_code,category_id FROM asset_items WHERE id=?").bind(id).first();if(!existing)return json({ok:false,error:"Aset tidak ditemukan."},404);
    if(existing.status==="Assigned"&&status!=="Assigned")return json({ok:false,error:"Gunakan proses Asset Return untuk mengubah status aset yang sedang digunakan."},409);const category=await env.DB.prepare("SELECT id,code FROM asset_categories WHERE id=?").bind(categoryId).first();if(!category)return json({ok:false,error:"Kategori aset tidak ditemukan."},400);
